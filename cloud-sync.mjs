@@ -14,6 +14,11 @@ let session=null,unlisten=null,generation=0,applying=false;
 let historyRecords=new Map();
 let refreshHistory=null;
 let displayOwner=window.jjogaera.getState().cloudOwner||null;
+let localReadable=false;
+window.jjogaeraWidget.readable=uid=>!!uid&&auth.currentUser?.uid===uid&&displayOwner===uid&&window.jjogaera.getOwner()===uid&&!!session&&localReadable;
+window.jjogaeraWidget.ready=uid=>!!uid&&auth.currentUser?.uid===uid&&displayOwner===uid&&window.jjogaera.getOwner()===uid&&!!session&&session.remote!==null;
+window.jjogaeraWidget.status=()=>({busy:!!session?.busy,conflicts:session?.conflicts.length||0});
+window.jjogaeraWidget.writable=uid=>window.jjogaeraWidget.ready(uid)&&!session.busy&&!session.conflicts.length;
 const desktopState=new URLSearchParams(location.hash.slice(1)).get('desktop-login');
 const embedded=new URLSearchParams(location.search).get('embedded')==='1' && window.parent!==window;
 if(desktopState){
@@ -109,15 +114,16 @@ window.addEventListener('jjogaera-change',()=>{
     if(session)session.changed(local);
     else if(displayOwner){
       const key=storageKey(displayOwner),saved=JSON.parse(localStorage.getItem(key)||'null');
-      if(saved)localStorage.setItem(key,JSON.stringify({...saved,local}));
+      if(saved)localStorage.setItem(key,JSON.stringify({...saved,local,savedAt:Date.now()}));
     }
   }catch(e){status('error',e);}
 });
+window.jjogaeraPersistLocal=async()=>{if(session){session.changed(flatten(window.jjogaera.getState()));session.stop();}unlisten?.();++generation;};
 window.addEventListener('offline',()=>status('offline'));
 window.addEventListener('online',()=>session?.schedule());
 onAuthStateChanged(auth,async user=>{
   if(desktopState)return;
-  const gen=++generation;session?.stop();session=null;unlisten?.();unlisten=null;
+  const gen=++generation;localReadable=false;session?.stop();session=null;unlisten?.();unlisten=null;
   login.hidden=!!user;logout.hidden=!user;historyButton.hidden=!user;resolve.hidden=true;historyRecords=new Map();refreshHistory=null;
   if(!user){label.textContent='이 기기에 저장 중 · Google 로그인으로 동기화';return;}
   if(!user.providerData.some(p=>p.providerId==='google.com')){await signOut(auth);return;}
@@ -128,14 +134,24 @@ onAuthStateChanged(auth,async user=>{
     const current=window.jjogaera.getState();
     if(owner && owner!==uid){
       const oldKey=storageKey(owner),old=JSON.parse(localStorage.getItem(oldKey)||'null');
-      if(old)localStorage.setItem(oldKey,JSON.stringify({...old,local:flatten(current)}));
+      // Account switching can happen before the previous owner's display was refreshed.
+      if(old && (current.savedAt||0)>(old.savedAt||0)){
+        localStorage.setItem(oldKey,JSON.stringify({...old,local:flatten(current),savedAt:current.savedAt}));
+      }
     }
     let local;
-    if(stored)local=owner===uid?flatten(current):stored.local;
-    else if(!owner && current.projects.length && !current.starterDemo){
-      if(!confirm('현재 이 브라우저의 할 일을 '+user.email+' 계정에 연결할까요? 기존 데이터는 이 기기에 자동 백업됩니다.')){await signOut(auth);return;}
+    const parentSpace=window.parent!==window?window.parent.selftalkieSpaces:null;
+    const localOwner=parentSpace?.localId();
+    const localOwned=parentSpace&&[localOwner,'local:'+parentSpace.info().id,...(parentSpace.info().legacy?['local-workspace']:[])].includes(owner);
+    // The sync record holds this device's edits. The display copy used to lag behind
+    // applied remote changes, so it is only trusted when it was saved after the record.
+    if(stored)local=localOwned||(owner===uid&&(current.savedAt||0)>(stored.savedAt||0))?flatten(current):stored.local;
+    else if((!owner||localOwned) && current.projects.length && !current.starterDemo){
+      if(!parentSpace&&!confirm('현재 이 브라우저의 할 일을 '+user.email+' 계정에 연결할까요? 기존 데이터는 이 기기에 자동 백업됩니다.')){await signOut(auth);return;}
       localStorage.setItem('jjogaera_before_cloud',JSON.stringify(current));local=flatten(current);
     }else local={};
+    if(gen!==generation)return;
+    if(parentSpace&&!await parentSpace.guard('cloud',uid))throw Error('할 일 계정과 사용자 공간이 다릅니다.');
     localStorage.setItem('jjogaera_cloud_owner',uid);
     displayOwner=uid;
     const ref=collection(db,'users',uid,'todo');
@@ -167,7 +183,12 @@ onAuthStateChanged(auth,async user=>{
     refreshHistory=async()=>{const snap=await getDocsFromServer(ref);if(gen!==generation)return;snap.forEach(d=>historyRecords.set(d.id,d.data()));};
     const persist=(base,local)=>{
       if(equal(base,remoteCache))safeCursor=cursor;
-      localStorage.setItem(key,JSON.stringify({base,local,cursor:safeCursor}));
+      localStorage.setItem(key,JSON.stringify({base,local,cursor:safeCursor,savedAt:Date.now()}));
+    };
+    // Last safety net: a large deletion is confirmed before it reaches other devices.
+    const confirmBulkDelete=async count=>{
+      if(gen!==generation)return false;
+      return confirm('할 일 '+count+'개가 이 기기에서 삭제된 것으로 처리됩니다.\n\n정말 모든 기기에서 삭제할까요?\n취소하면 클라우드의 항목을 그대로 유지합니다.');
     };
     const apply=records=>{
       if(gen!==generation)return;
@@ -175,8 +196,10 @@ onAuthStateChanged(auth,async user=>{
       applying=true;
       try{window.jjogaera.applyState({...materialize(records,window.jjogaera.getState().activeProjectId),cloudOwner:uid});}finally{applying=false;}
     };
-    session=new SyncSession({adapter,local,base:stored?.base||{},apply,persist,status});
+    session=new SyncSession({adapter,local,base:stored?.base||{},apply,persist,status,confirmBulkDelete});
     persist(session.base,session.local);apply(local);
+    localReadable=!!stored||Object.keys(local).length>0;
+    if(localReadable&&window.parent!==window)window.parent.__onBreakdownStoreReady?.(uid);
     const changes=stored?.cursor?query(ref,where('updatedAt','>=',new Timestamp(stored.cursor.seconds,stored.cursor.nanoseconds))):ref;
     let firstServerSnapshot=true;
     unlisten=onSnapshot(changes,{includeMetadataChanges:true},snap=>{
@@ -190,6 +213,7 @@ onAuthStateChanged(auth,async user=>{
       }
       firstServerSnapshot=false;
       session.receive(structuredClone(remoteCache));
+      if(window.parent!==window)window.parent.__onBreakdownStoreReady?.(uid);
     },e=>status('error',e));
     logout.textContent=(user.displayName||user.email||'계정')+' · 로그아웃';
   }catch(e){status('error',e);}

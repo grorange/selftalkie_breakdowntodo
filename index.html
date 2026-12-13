@@ -222,7 +222,6 @@
   .sync-input:focus{outline:2px solid var(--accent);}
 
   /* 실행 타이머 */
-  .execute-timer{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:4px;}
 
   /* 아바타 반응 */
   .avatar-box{
@@ -366,10 +365,6 @@
   #workspace>.project-manager{background:#f0f3f8;border:1px solid #dce2ed;box-shadow:none;border-radius:12px;padding:14px 18px;}
   #projectManager summary{font-size:13px;color:#586780;font-weight:650;}
   #projectManager .summary-hint{font-size:10px;color:#8c97aa;}
-  .timer-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;}
-  .timer-row .execute-timer{font-size:15px;font-variant-numeric:tabular-nums;color:#65758d;margin:0;}
-  .timer-reset{border:1px solid #dce2ed;border-radius:6px;background:#f6f8fb;color:#748199;font-size:11px;padding:4px 7px;cursor:pointer;}
-  .timer-reset:hover{color:#5143bd;border-color:#a99fe9;}
   .proj-rename-editor{display:flex;align-items:center;gap:5px;flex:1;min-width:0;flex-wrap:wrap;}
   .proj-rename-input{min-width:80px;flex:1;width:100px;border:1px solid var(--accent);border-radius:6px;padding:8px;font:inherit;}
   .proj-row{flex-wrap:wrap;}
@@ -408,8 +403,6 @@
   .execute-path{font-size:11px;margin:0 0 5px;color:#92909c;}
   .task-pane .execute-task-text{font-size:18px;line-height:1.45;margin:4px 0 7px;}
   .execute-next{font-size:12px;margin:0 0 5px;color:#85818f;}
-  .timer-row{margin:4px 0 11px;gap:6px;}.timer-row .execute-timer{font-size:11px;font-weight:400;color:#96929f;}
-  .timer-reset{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;padding:0;font-size:16px;border:0;}
   .execute-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center;}
   .task-pane .act-btn{align-items:center;justify-content:center;text-align:center;padding:10px 4px;gap:3px;font-size:12px;border-radius:8px;}
   .act-btn small{font-size:10px;}.act-d,.act-e{grid-column:auto;}
@@ -465,6 +458,27 @@
   #viewSettings #cloudSync{border:0;border-radius:0;background:transparent;padding:0!important;margin:0;gap:6px!important;}
   #viewSettings #cloudSync [data-cloud-status]{font-size:11px!important;flex-basis:100%!important;color:#888;}
   #viewSettings .settings-tools{padding:0;border:0;gap:6px;margin:8px 0 0;}
+  .play-goal{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 10px;margin:12px 0 10px;color:#556175;font-size:12px}
+  .play-goal-label,.goal-presets,.goal-chip,.mission-readout{white-space:nowrap}
+  .play-goal-label{display:inline-flex;align-items:center;gap:5px}
+  .play-goal-value{font-weight:650;color:#354058;font-variant-numeric:tabular-nums}
+  .goal-presets{display:inline-flex;gap:3px;align-items:center}
+  .goal-chip,.goal-setting{appearance:none;min-height:29px;padding:4px 7px;border:1px solid #dce0e7;border-radius:6px;background:#fff;color:#45516a;cursor:pointer}
+  .goal-chip,.goal-setting{font-family:inherit;font-size:11px;font-weight:600;line-height:1.2}
+  .goal-setting{color:var(--theme-accent);background:var(--theme-input);border-color:var(--theme-border)}
+  .goal-chip:disabled{opacity:.5;cursor:default}
+  .goal-chip:hover:enabled,.goal-setting:hover{background:var(--theme-input);border-color:var(--theme-border)}
+  .mission-readout{font-size:12px;line-height:1.5;color:#57637a;font-variant-numeric:tabular-nums}
+  .mission-goal{box-sizing:border-box;width:min(290px,calc(100vw - 28px));border:1px solid var(--theme-border);border-radius:14px;padding:18px;background:white;color:#283247;box-shadow:0 8px 32px #26243526;font:inherit}
+  .mission-goal::backdrop{background:#211a2952}
+  .mission-goal h2{font-family:inherit;font-size:15px;font-weight:650;line-height:1.4;margin:0 0 12px}
+  .goal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .goal-fields label{display:grid;gap:5px;font-size:12px;color:#57637a}
+  .goal-fields input{box-sizing:border-box;width:100%;min-width:0;height:38px;padding:5px 9px;border:1px solid var(--theme-border);border-radius:7px;color:#263247;background:white;font-family:inherit;font-size:16px;font-variant-numeric:tabular-nums}
+  .goal-footer{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:16px}
+  .goal-footer button{border:0;border-radius:7px;padding:8px 11px;background:#f0eef4;color:#4d5362;font:inherit;font-size:12px;cursor:pointer}
+  .goal-footer .goal-clear{margin-right:auto;padding-left:0;background:transparent;color:#647084}
+  .goal-footer .goal-apply{background:var(--theme-accent);color:white;font-weight:650}
   #viewSettings .settings-footer{display:flex;justify-content:flex-end;margin-top:16px;}
 
 
@@ -496,9 +510,9 @@
   .execute-path{color:#647084;font-size:11px;line-height:1.5;margin-bottom:7px;}
   .task-pane .execute-task-text{font-family:"Breakdown Task",sans-serif;font-size:20px;font-weight:500;line-height:1.55;letter-spacing:-.3px;color:#263247;margin:0 auto 10px;padding:0 3px;max-width:38ch;overflow-wrap:anywhere;word-break:keep-all;}
   .execute-next{color:#637086;font-size:11px;line-height:1.5;margin-bottom:6px;}
-  .timer-row{margin:4px 0 14px;}.timer-row .execute-timer{color:#69758a;}
   .execute-actions{gap:7px;}
   .task-pane .act-btn{min-height:42px;padding:10px 7px!important;border:1px solid transparent;font-size:12px;font-weight:600;}
+  .task-pane .act-start{grid-column:1/-1;background:var(--theme-input);color:var(--theme-accent);border-color:var(--theme-border)}
   .task-pane .act-a{background:#daf0df;color:#255b39;border-color:#9dc9a8;}
   .task-pane .act-b{background:#fff0bf;color:#78541b;border-color:#dcc275;}
   .task-pane .act-c{background:#7860bd;color:#fff;border-color:#6951ab;min-height:57px;}
@@ -531,6 +545,8 @@
   .webpage-link svg{width:14px;height:14px;}
   .act-btn>span{display:inline-flex;align-items:center;justify-content:center;gap:6px;}
   .action-icon{width:16px;height:16px;flex:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+  .routine-reset-row .routine-reset-btn{display:inline-flex;align-items:center;gap:6px;color:var(--theme-accent,var(--accent));background:var(--theme-input,var(--accent-soft));border:1px solid var(--theme-border,var(--line));}
+  .routine-reset-row .routine-reset-btn:hover{background:var(--theme-surface,var(--accent-soft));}
 </style>
 </head>
 <body>
@@ -538,7 +554,7 @@
   <div class="topbar">
     <h1>Breakdown To Do</h1>
     <div class="topbar-actions">
-      <a class="webpage-link" href="https://grorange.github.io/selftalkie_breakdowntodo/" target="_blank" rel="noopener noreferrer" title="Breakdown 웹페이지 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>웹페이지</a>
+
       <button class="btn btn-neutral" id="viewSettingsBtn" aria-label="설정" title="설정" aria-expanded="false" aria-controls="viewSettings">⚙</button>
     </div>
   </div>
@@ -582,6 +598,8 @@
       <label for="viewDensity">항목 간격 <output id="viewDensityValue" for="viewDensity"></output><input id="viewDensity" type="range" min="50" max="120" step="5"><span>촘촘하게 ↔ 여유롭게 · 목록, 버튼, 카드의 여백을 함께 조절합니다.</span></label>
     </div>
 
+    <label for="missionSplitMode">이 프로젝트의 미션 시간</label>
+    <select id="missionSplitMode"><option value="divide">새로 쪼갤 때 단계별로 나누기</option><option value="share">새로 쪼갤 때 시간 함께 쓰기</option></select>
     <details class="backup-settings"><summary>백업 관리</summary><p>파일로 따로 보관하거나 저장한 백업을 불러옵니다.</p><button class="btn btn-neutral" id="exportBtn">백업 저장</button><button class="btn btn-neutral" id="importBtn">백업 불러오기</button><input type="file" id="importInput" accept="application/json,.json" hidden></details>
     <div class="settings-footer"><button class="btn btn-neutral" id="viewSettingsClose">닫기</button></div>
   </dialog>
@@ -655,11 +673,18 @@
   "use strict";
 
   // Keep old browser data readable while moving to one canonical namespace.
-  var STORAGE_PREFIX="selftalkie_breakdowntodo_",LEGACY_STORAGE_PREFIX="adhd_todo_";
+  var spaceInfo=window.parent!==window?window.parent.selftalkieSpaces?.info():null;
+  var scoped=spaceInfo?.enabled&&!spaceInfo.legacy;
+  var STORAGE_PREFIX=scoped?"selftalkie_"+spaceInfo.id+"_breakdowntodo_":"selftalkie_breakdowntodo_",LEGACY_STORAGE_PREFIX=scoped?STORAGE_PREFIX:"adhd_todo_";
   function legacyStorageKey(key){return key.indexOf(STORAGE_PREFIX)===0?LEGACY_STORAGE_PREFIX+key.slice(STORAGE_PREFIX.length):key;}
   var projectStorage={
     getItem:function(key){
       var value=window.localStorage.getItem(key),oldKey=legacyStorageKey(key);
+      // Adopt only a legacy task view with this exact verified Cloud owner.
+      // Unknown/local and another account's views stay in their old namespace.
+      if(value===null&&scoped&&key===STORAGE_PREFIX+"v2"&&spaceInfo.identities?.cloud){
+        try{var legacy=window.localStorage.getItem("selftalkie_breakdowntodo_v2")||window.localStorage.getItem("adhd_todo_v2");if(legacy&&JSON.parse(legacy).cloudOwner===spaceInfo.identities.cloud){window.localStorage.setItem(key,legacy);value=legacy;}}catch(error){}
+      }
       if(value!==null){if(oldKey!==key){try{window.localStorage.removeItem(oldKey);}catch(error){}}return value;}
       if(oldKey===key)return null;
       value=window.localStorage.getItem(oldKey);
@@ -673,7 +698,7 @@
     }
   };
 
-  var STORAGE_KEY = "selftalkie_breakdowntodo_v2";
+  var STORAGE_KEY = STORAGE_PREFIX+"v2";
   var leftPane = document.getElementById("leftPane");
   leftPane.querySelectorAll("[id]").forEach(function(e){e.dataset.localId=e.id;});
   var rightPane = leftPane.cloneNode(true);
@@ -737,16 +762,6 @@
     });
     focusPane(paneContexts[0]);
   }
-  function syncPaneTimers(){
-    var running=new Set();
-    paneContexts.forEach(function(p){
-      if(p.root.hidden||p.tab!=="execute"||!p.root.getClientRects().length||document.hidden)return;
-      if(window.frameElement&&!window.frameElement.getClientRects().length)return;
-      var project=state.projects.find(function(x){return x.id===p.projectId;}),node=project&&findActionable(project.tasks);
-      if(node){running.add(node.id);var timer=playTimers.get(node.id);if(!timer){timer={elapsed:0,started:null};playTimers.set(node.id,timer);}if(timer.started===null)timer.started=performance.now();}
-    });
-    playTimers.forEach(function(timer,id){if(!running.has(id)&&timer.started!==null){timer.elapsed+=performance.now()-timer.started;timer.started=null;}});
-  }
   var VIEW_KEY = "selftalkie_breakdowntodo_view_settings";
   var viewPresets = {compact:{width:960,density:60}, balanced:{width:1120,density:80}, relaxed:{width:1280,density:100}};
   var viewSettings = {width:1280,density:100,panels:"dual",background:"#e6daef"};
@@ -800,6 +815,9 @@
     try{projectStorage.setItem(VIEW_KEY,JSON.stringify(viewSettings));}catch(e){}
   }
   viewButton.addEventListener("click",function(){
+    var project=activeProject(),mode=document.getElementById("missionSplitMode");
+    mode.value=project?.missionSplitMode||"divide";mode.disabled=!project;
+    mode.onchange=function(){if(project && state.projects.includes(project)){project.missionSplitMode=mode.value;save();}};
     viewPanel.hidden=false;viewPanel.showModal();
     viewButton.setAttribute("aria-expanded","true");
   });
@@ -813,7 +831,7 @@
   document.getElementById("panelMode").addEventListener("change",function(){
     viewSettings.panels=this.value;saveViewSettings();
     if(rightPane.hidden)focusPane(paneContexts[0]);
-    syncPaneTimers();save();renderAll();
+    save();renderAll();
   });
   viewWidth.addEventListener("input",function(){viewSettings.width=Number(viewWidth.value);saveViewSettings();});
   viewDensity.addEventListener("input",function(){viewSettings.density=Number(viewDensity.value);saveViewSettings();});
@@ -846,6 +864,111 @@
       id: uid(), text: text, status: "pending", completedAt: null, children: [], nonProject: !!nonProject,
       timeSpentMs: 0, runningSince: null, postponeCount: 0
     };
+  }
+  function newMissionNode(text, nonProject){
+    // Accept a trailing duration. Keep dates (12/2), fractions and file paths literal.
+    var match=String(text).match(/^([\s\S]+?)\/\s*(\d+)\s*(분|시간)?$/);
+    if(!match || !match[1].trim() || /[\d/\\]$/.test(match[1]) || /[/\\]/.test(match[1])&&!/\s$/.test(match[1]))return newNode(text,nonProject);
+    var minutes=Number(match[2])*(match[3]==="시간"?60:1);
+    if(!Number.isSafeInteger(minutes)||minutes<1||minutes>10080)return newNode(text,nonProject);
+    var node=newNode(match[1].trim(),nonProject);node.missionGoalMs=minutes*60000;return node;
+  }
+  function walkMissions(nodes,visit){for(var node of nodes){visit(node);walkMissions(node.children||[],visit);}}
+  function missionElapsed(node,at){
+    var m=node.mission;if(!m)return 0;
+    return (m.elapsedMs||0)+(m.since?Math.max(0,at-m.since):0);
+  }
+  function pauseMission(node,at){
+    if(!node.mission?.since)return;
+    node.mission.elapsedMs=missionElapsed(node,at);node.mission.since=null;
+  }
+  function startMission(node,at){
+    if(node.status!=="pending"||node.children.length||node.mission?.since)return false;
+    var selectedProject=chatLocate(node.id)?.project, group=groupFor(node), lastShared=!!group;
+    for(var project of state.projects)walkMissions(project.tasks,function(other){
+      pauseMission(other,at);
+      if(project===selectedProject && other!==node && other.mission?.focusAt)delete other.mission.focusAt;
+      if(group && other!==node && other.missionParentId===group.id && !other.children.length && other.status==="pending")lastShared=false;
+    });
+    var firstStart=!node.mission;
+    if(firstStart)node.mission={startedAt:at,elapsedMs:0,goalMs:node.missionGoalMs||0};
+    node.mission.since=at;node.mission.focusAt=at;
+    var goal=lastShared ? (group.mission?.goalMs??group.missionGoalMs??0) : node.mission.goalMs;
+    if(goal>0 && firstStart)notifyMission("rpg-mission-started",{key:missionKey(node),label:node.text,startedAt:at,goalMs:goal});
+    return true;
+  }
+  function reconcileRunningMissions(){
+    var running=[];
+    for(var project of state.projects)walkMissions(project.tasks,function(task){
+      if(!task.mission?.since)return;
+      if(task.status!=="pending")pauseMission(task,task.completedAt||task.mission.since);
+      else running.push(task);
+    });
+    running.sort(function(a,b){return a.mission.since-b.mission.since || a.id.localeCompare(b.id);});
+    for(var i=0;i+1<running.length;i++)pauseMission(running[i],running[i+1].mission.since);
+  }
+  function groupFor(task){
+    return task.missionParentId && chatLocate(task.missionParentId)?.task;
+  }
+  function groupElapsed(group,at){
+    var total=0;walkMissions([group],function(n){total+=missionElapsed(n,at);});return total;
+  }
+  function budgetText(ms){
+    var sec=Math.ceil(ms/1000);
+    return sec%60 ? (sec>=60?Math.floor(sec/60)+"분 ":"")+(sec%60)+"초" : sec/60+"분";
+  }
+  function splitMission(project,node,lines){
+    var at=Date.now(),running=!!node.mission?.since;
+    pauseMission(node,at);
+    var children=lines.map(function(line){return newMissionNode(line,node.nonProject);});
+    var group=groupFor(node),goal=node.mission?.goalMs??node.missionGoalMs??0;
+    // Preserve the decision for this split when more children are added later.
+    var mode=node.missionSplitMode||project.missionSplitMode||"divide";
+    if(goal && !node.missionSplitMode)node.missionSplitMode=mode;
+    if(group || goal && mode==="share"){
+      group=group||node;
+      children.forEach(function(child){child.missionParentId=group.id;delete child.missionGoalMs;});
+    }else if(goal){
+      var reserved=0,automatic=[];
+      for(var child of node.children.concat(children)){
+        if(child.status!=="pending"||child.mission)reserved+=child.mission?.goalMs||child.missionGoalMs||0;
+        else if(child.missionGoalMs && !child.missionAllocated)reserved+=child.missionGoalMs;
+        else automatic.push(child);
+      }
+      var remaining=Math.max(0,goal-missionElapsed(node,at)-reserved);
+      // Prefer whole minutes (20 -> 7, 7, 6). Tiny budgets still divide exactly.
+      var unit=remaining>=automatic.length*60000?60000:remaining>=automatic.length*1000?1000:1;
+      var units=Math.floor(remaining/unit);
+      automatic.forEach(function(child,i){
+        child.missionGoalMs=(Math.floor(units/automatic.length)+(i<units%automatic.length?1:0))*unit;
+        if(i===automatic.length-1)child.missionGoalMs+=remaining%unit;
+        child.missionAllocated=true;
+      });
+    }
+    node.children.push(...children);
+    if(running && children.length)startMission(children[0],at);
+  }
+  function missionStatus(node){
+    return node.mission?.since?"일시정지":node.mission?.startedAt?"재개":"착수";
+  }
+  function missionKey(node){return node.id+":"+(node.missionCycle||0);}
+  var missionSurface;
+  function notifyMission(name,detail,source=missionSurface){
+    if(window.parent!==window && state.cloudOwner===window.parent.selftalkieCloud?.auth?.currentUser?.uid){
+      window.parent.dispatchEvent(new window.parent.CustomEvent(name,{detail:{...detail,source,owner:state.cloudOwner}}));
+    }
+  }
+  function changeMission(node,action){
+    if(node.status!=="pending"||node.children.length)return false;
+    if(action==="mission-start")return startMission(node,Date.now());
+    if(action==="mission-pause" && node.mission?.since){pauseMission(node,Date.now());return true;}
+    return false;
+  }
+  function missionClock(node){
+    var group=groupFor(node),at=Date.now(),elapsed=group?groupElapsed(group,at):missionElapsed(node,at);
+    var suffix=group?" 사용":"";
+    var running=!!node.mission?.since,prefix=running?"진행 중 · ":node.mission?"일시정지 · ":"";
+    return ()=>prefix+budgetText(elapsed+(running?Math.max(0,Date.now()-at):0))+suffix;
   }
   function formatDuration(ms){
     if(!ms || ms < 1000) return "0초";
@@ -884,19 +1007,7 @@
     { emoji: "👀", text: "계속 미뤄지네요. 너무 크면 쪼개거나, 필요 없는 일이라면 삭제해도 돼요." }
   ];
 
-  // Play clocks are local session-only stopwatches, independent of completion records.
-  var playTimers=new Map(),lastCompletionAt=null;
-  var timerNodeId=null,timerProjectId=null;
-  function playElapsed(node){
-    var timer=playTimers.get(node.id);
-    return timer?timer.elapsed+(timer.started===null?0:performance.now()-timer.started):0;
-  }
-  function pauseTimerNode(node){
-    var timer=node&&playTimers.get(node.id);
-    if(timer&&timer.started!==null){timer.elapsed+=performance.now()-timer.started;timer.started=null;}
-  }
-  function pauseGlobalTimer(){finalizeAllRunning();timerNodeId=null;timerProjectId=null;}
-  function finalizeAllRunning(){playTimers.forEach(function(timer){if(timer.started!==null){timer.elapsed+=performance.now()-timer.started;timer.started=null;}});}
+  var lastCompletionAt=null;
   function clearLegacyRunning(){state.projects.forEach(function(p){(function walk(nodes){nodes.forEach(function(n){n.runningSince=null;walk(n.children);});})(p.tasks);});}
 
   // ---------- 상태 ----------
@@ -911,6 +1022,7 @@
         state.integrationEvents = p.integrationEvents || [];
         state.cloudOwner = p.cloudOwner || null;
         state.starterDemo = p.starterDemo || false;
+        state.savedAt = p.savedAt || 0;
         state.activeProjectId = p.activeProjectId || null;
         if(!state.activeProjectId && state.projects.length) state.activeProjectId = state.projects[0].id;
         return;
@@ -946,11 +1058,18 @@
       projects.forEach(function(p,i){p.id="starter_project_"+i;(function ids(nodes,prefix){nodes.forEach(function(n,j){n.id=prefix+"_"+j;ids(n.children,n.id);});})(p.tasks,"starter_task_"+i);});
       return {projects:projects,activeProjectId:projects[0].id,integrationEvents:[],starterDemo:true};
   }
+  // savedAt marks a display copy that reflects real edits or applied sync state.
+  // The startup normalization save must not stamp a possibly stale copy as current.
+  var displayBooted=false;
+  function persistDisplay(){
+    if(displayBooted)state.savedAt=Date.now();
+    projectStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
   function save(){
     if(state.starterDemo && JSON.stringify(state.projects)!==JSON.stringify(starterState().projects))state.starterDemo=false;
-    projectStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    persistDisplay();
     window.dispatchEvent(new Event('jjogaera-change'));
-    if(window.parent!==window){try{window.parent.dispatchEvent(new Event('breakdown-tasks-changed'));}catch(e){}}
+    if(window.parent!==window){try{if(window.parent.__notifyTaskState)window.parent.__notifyTaskState(state);else window.parent.dispatchEvent(new Event('breakdown-tasks-changed'));}catch(e){}}
   }
   function activeProject(){
     for(var i=0;i<state.projects.length;i++){
@@ -968,18 +1087,24 @@
     }
     return null;
   }
-  function findActionable(nodes){
-    for(var i=0;i<nodes.length;i++){
-      var n = nodes[i];
-      if(n.status !== "pending") continue;
-      if(n.children.length > 0){
-        var r = findActionable(n.children);
-        if(r) return r;
-      }else{
-        return n;
+  // A chat card can start an item below the queue head. Keep Play and the widget
+  // on that item across pause/reload, without reordering the user's task tree.
+  var playQueues=new WeakMap();
+  function playQueue(project){
+    if(playQueues.has(project))return playQueues.get(project);
+    var first=null,second=null,focused=null;
+    function walk(nodes){
+      for(var n of nodes){
+        if(n.status!=="pending")continue;
+        if(n.children.length){walk(n.children);continue;}
+        if(!first)first=n;else if(!second)second=n;
+        var priority=n.mission?.since||n.mission?.focusAt||0;
+        if(priority && (!focused || priority>focused.at || priority===focused.at && n.id>focused.node.id))focused={node:n,at:priority};
       }
     }
-    return null;
+    walk(project.tasks);
+    var current=focused?.node||first,result={current:current,next:current===first?second:first};
+    playQueues.set(project,result);return result;
   }
   function findPath(nodes, id, trail){
     for(var i=0;i<nodes.length;i++){
@@ -1051,8 +1176,11 @@
   });
   ovl.addEventListener("click", function(e){ if(e.target === ovl) closeOvl(); });
 
-  function resetRoutine(p){
-    if(!confirm("\""+p.name+"\" 루틴을 리셋할까요?\n지금까지 기록은 '지난 루틴 기록'으로 남고, 리스트는 처음 상태로 돌아갑니다.")) return;
+  async function resetRoutine(p){
+    var prompt="\""+p.name+"\" 루틴을 리셋할까요?\n지금까지 기록은 '지난 루틴 기록'으로 남고, 리스트는 처음 상태로 돌아갑니다.";
+    var ask=window.parent!==window && window.parent.showConfirm;
+    var owner=state.cloudOwner,version=projectVersion(p);
+    if(!(ask?await ask(prompt):confirm(prompt)) || state.cloudOwner!==owner || !state.projects.includes(p) || projectVersion(p)!==version)return;
     var total = 0, doneCount = 0;
     (function count(nodes){
       nodes.forEach(function(n){
@@ -1062,13 +1190,13 @@
     })(p.tasks);
     p.routineLog = p.routineLog || [];
     p.routineLog.unshift({ at: Date.now(), done: doneCount, total: total });
-    if(timerProjectId === p.id){ timerNodeId = null; timerProjectId = null; }
     (function resetTree(nodes){
       nodes.forEach(function(n){
         n.status = "pending";
         n.completedAt = null;
         n.timeSpentMs = 0;
-        n.runningSince = null;delete n.completionGapMs;delete n.completionTimeMode;playTimers.delete(n.id);
+        n.runningSince = null;delete n.completionGapMs;delete n.completionTimeMode;
+        delete n.mission;n.missionCycle=(n.missionCycle||0)+1;
         n.postponeCount = 0;
         resetTree(n.children);
       });
@@ -1079,7 +1207,6 @@
   // ---------- 진행중 프로젝트 헤더 (드롭다운으로 선택) ----------
   var activeProjHead = document.getElementById("activeProjHead");
   function selectProject(id){
-    if(state.activeProjectId !== id) pauseGlobalTimer();
     state.activeProjectId = id;
     currentPane.projectId = id;
     savePaneLayout();
@@ -1112,7 +1239,8 @@
     if(!p) return;
     if(p.isRoutine){
       var resetRow = el("div","routine-reset-row");
-      var resetBtn = el("button","btn btn-ghost","🔁 루틴 리셋");
+      var resetBtn = el("button","btn btn-ghost routine-reset-btn","루틴 리셋");
+      var resetIcon=document.createElementNS("http://www.w3.org/2000/svg","svg");resetIcon.setAttribute("class","action-icon");resetIcon.setAttribute("viewBox","0 0 24 24");resetIcon.setAttribute("aria-hidden","true");resetIcon.innerHTML='<path d="M3 11a9 9 0 1 1 2.7 6.4M3 4v7h7"/>';resetBtn.prepend(resetIcon);
       resetBtn.addEventListener("click", function(){ resetRoutine(p); });
       resetRow.appendChild(resetBtn);
       activeProjHead.appendChild(resetRow);
@@ -1128,8 +1256,8 @@
     if(!p){ alert("먼저 프로젝트를 선택하세요."); return; }
     var text = addInput.value.trim();
     if(!text) return;
-    if(atTop) p.tasks.unshift(newNode(text));
-    else p.tasks.push(newNode(text));
+    if(atTop) p.tasks.unshift(newMissionNode(text));
+    else p.tasks.push(newMissionNode(text));
     addInput.value = "";
     save(); renderAll();
     addInput.focus();
@@ -1168,15 +1296,13 @@
     (function markDone(n){
       n.status = "done";
       n.completedAt = ts;
-      pauseTimerNode(n);
-      if(timerNodeId === n.id){ timerNodeId = null; timerProjectId = null; }
       n.children.forEach(function(c){ if(c.status === "pending") markDone(c); });
     })(task);
     sweep(p.tasks);
-    recordCompletions(p, before);
+    var reward=recordCompletions(p, before,task);
     save(); renderAll();
     var m = randomFrom(CELEBRATE_MSGS);
-    showAvatar(m.emoji, m.text);
+    showAvatar(m.emoji, missionFinishText(reward)||m.text);
   }
   function projectVersion(project){
     function ordered(value){if(Array.isArray(value))return value.map(ordered);if(value && typeof value==="object"){var out={};Object.keys(value).sort().forEach(function(k){out[k]=ordered(value[k]);});return out;}return value;}
@@ -1184,7 +1310,6 @@
   }
   function offerProjectUndo(before, expected, position){
     var owner=state.cloudOwner,until=Date.now()+15000;
-    (function pause(nodes){nodes.forEach(function(n){pauseTimerNode(n);pause(n.children||[]);});})(before.tasks);
     function restore(){
       if(Date.now()>until)return {ok:false,error:"되돌릴 수 있는 시간이 지났어."};
       var at=state.projects.findIndex(function(p){return p.id===before.id;});
@@ -1205,9 +1330,6 @@
     if(!loc) return;
     var undoProject=structuredClone(p),undoPosition=state.projects.indexOf(p);
     loc.arr.splice(loc.idx, 1);
-    if(timerNodeId && timerProjectId === p.id && !locate(p.tasks, timerNodeId)){
-      timerNodeId = null; timerProjectId = null;
-    }
     sweep(p.tasks);
     save(); renderAll();
     offerProjectUndo(undoProject,projectVersion(p),undoPosition);
@@ -1251,7 +1373,6 @@
     if(!from || (targetId && !target))return;
     var moved=from.arr[from.idx],anchor=target && target.arr[target.idx];
     if(p===sourceProject && targetId && locate(moved.children,targetId))return;
-    pauseGlobalTimer();
     from.arr.splice(from.idx,1);
     target=targetId ? locate(p.tasks,targetId) : null;
     var destination=mode==="root" ? p.tasks : mode==="inside" ? anchor.children : target.arr;
@@ -1432,6 +1553,67 @@
   // ---------- 실행 탭 ----------
   var executeCard = document.getElementById("executeCard");
 
+  var maxGoalMinutes=7*24*60;
+  function goalDuration(ms){
+    if(!ms)return "없음";
+    var seconds=Math.ceil(ms/1000);
+    return [Math.floor(seconds/3600)+"시간",Math.floor(seconds%3600/60)+"분",seconds%60+"초"]
+      .filter(function(part){return !part.startsWith("0");}).join(" ");
+  }
+  function writePlayGoal(node,ms){
+    // An account change, cloud update or external start can invalidate an open editor.
+    if(chatLocate(node.id)?.task!==node || node.status!=="pending" || node.mission || groupFor(node))return;
+    node.missionGoalMs=ms;delete node.missionAllocated;renderAll();
+  }
+  function openPlayGoal(node){
+    var d=el("dialog","mission-goal"),form=el("form"),fields=el("div","goal-fields");
+    d.setAttribute("aria-label","목표 시간 설정");
+    var minutes=Math.ceil((node.missionGoalMs||0)/60000);
+    function field(label,max,value){
+      var wrap=el("label",null,label),input=el("input");
+      input.type="number";input.min="0";input.max=String(max);input.step="1";input.inputMode="numeric";input.value=String(value);
+      wrap.append(input);fields.append(wrap);return input;
+    }
+    var hours=field("시간",168,Math.floor(minutes/60)),mins=field("분",59,minutes%60);
+    var footer=el("div","goal-footer"),clear=el("button","goal-clear","목표 해제"),cancel=el("button",null,"취소"),apply=el("button","goal-apply","적용");
+    clear.type=cancel.type="button";apply.type="submit";
+    clear.onclick=function(){writePlayGoal(node,0);d.close();};cancel.onclick=function(){d.close();};
+    form.oninput=function(){mins.setCustomValidity("");};
+    form.onsubmit=function(e){
+      e.preventDefault();
+      var next=Number(hours.value)*60+Number(mins.value);
+      if(next>maxGoalMinutes){mins.setCustomValidity("목표 시간은 최대 7일이에요.");mins.reportValidity();return;}
+      if(next!==minutes)writePlayGoal(node,next*60000);
+      d.close();
+    };
+    footer.append(clear,cancel,apply);form.append(el("h2",null,"목표 시간"),fields,footer);
+    d.append(form);d.onclose=function(){d.remove();};document.body.append(d);d.showModal();
+  }
+  function renderPlayGoal(node,card){
+    var group=groupFor(node),owner=group||node,goal=owner.mission?.goalMs??owner.missionGoalMs??0;
+    var row=el("div","play-goal"),label=el("div","play-goal-label",group?"공동 목표":"목표 시간");
+    label.append(el("span","play-goal-value",goalDuration(goal)));
+    row.append(label);
+    if(!group&&!node.mission){
+      var setting=el("button","goal-setting","설정");setting.type="button";setting.setAttribute("aria-label","목표 시간 설정");
+      setting.onclick=function(){openPlayGoal(node);};label.append(setting);
+      var presets=el("div","goal-presets");
+      [5,15,30,60].forEach(function(add){
+        var button=el("button","goal-chip",add===60?"+1시간":"+"+add+"분");
+        button.type="button";button.disabled=goal+add*60000>maxGoalMinutes*60000;
+        button.onclick=function(){writePlayGoal(node,goal+add*60000);};presets.append(button);
+      });
+      row.append(presets);
+    }
+    if(node.mission || group){
+      var readout=el("span","mission-readout");
+      readout.clock=missionClock(node);readout.textContent=readout.clock();
+      if(node.mission?.since)readout.dataset.running="true";
+      row.append(readout);
+    }
+    card.append(row);
+  }
+
   function renderExecute(){
     executeCard.innerHTML = "";
     var p = activeProject();
@@ -1439,43 +1621,25 @@
       executeCard.appendChild(el("div","celebrate","프로젝트를 선택하세요."));
       return;
     }
-    var current = findActionable(p.tasks);
+    var queue=playQueue(p),current=queue.current;
     if(!current){
       executeCard.appendChild(el("div","celebrate","🎉 지금 할 일이 없습니다."));
       return;
     }
-    var timerEl = el("div","execute-timer","⏱ " + formatDuration(playElapsed(current)));
-    timerEl.id = currentPane===paneContexts[0] ? "executeTimerDisplay" : "executeTimerDisplayRight";
-    var timerRow=el("div","timer-row");
-    timerEl.title="Play에서 보는 임시 스톱워치 · 성공기록과 Task Note에는 이 시간이 저장되지 않아요";
-    timerRow.appendChild(timerEl);
-    var resetTimer=el("button","timer-reset","↺");resetTimer.setAttribute("aria-label","임시 스톱워치 초기화");
-    resetTimer.type="button";resetTimer.title="임시 스톱워치만 0부터 다시 시작 · 성공기록의 완료 간격에는 영향 없음";
-    resetTimer.addEventListener("click",function(){
-      playTimers.set(current.id,{elapsed:0,started:performance.now()});timerEl.textContent="⏱ "+formatDuration(0);
-    });
-    timerRow.appendChild(resetTimer);
     var path = findPath(p.tasks, current.id, []);
     if(path && path.length){
       executeCard.appendChild(el("div","execute-path", path.join(" › ")));
     }
     var txt = el("div","execute-task-text", current.text);
     executeCard.appendChild(txt);
-    var queue = [];
-    (function collect(nodes){
-      nodes.forEach(function(n){
-        if(n.status !== "pending") return;
-        if(n.children.length) collect(n.children); else queue.push(n);
-      });
-    })(p.tasks);
-    executeCard.appendChild(el("div","execute-next", "Next: " + (queue[1] ? queue[1].text : "마지막 할 일이에요")));
+    executeCard.appendChild(el("div","execute-next", "Next: " + (queue.next ? queue.next.text : "마지막 할 일이에요")));
 
-    executeCard.appendChild(timerRow);
+    renderPlayGoal(current,executeCard);
     var actions = el("div","execute-actions");
     var mk = function(cls, label, sub, onClick){
       var b = el("button","act-btn "+cls);
       var strong = el("span",null,label);
-      var iconPaths={"했음":'<path d="m5 12 4 4L19 6"/>',"지금 못함":'<path d="M4 7h9a5 5 0 0 1 0 10H9m3-3-3 3 3 3"/>',"앞에 Insert":'<path d="M5 4v16m14-8H9m4-4-4 4 4 4"/>',"뒤에 Insert":'<path d="M19 4v16M5 12h10m-4-4 4 4-4 4"/>',"삭제":'<path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6m4-6v6"/>'};
+      var iconPaths={"착수":'<path d="m7 4 13 8-13 8z"/>',"재개":'<path d="m7 4 13 8-13 8z"/>',"일시정지":'<path d="M7 5v14m10-14v14"/>',"했음":'<path d="m5 12 4 4L19 6"/>',"지금 못함":'<path d="M4 7h9a5 5 0 0 1 0 10H9m3-3-3 3 3 3"/>',"앞에 Insert":'<path d="M5 4v16m14-8H9m4-4-4 4 4 4"/>',"뒤에 Insert":'<path d="M19 4v16M5 12h10m-4-4 4 4-4 4"/>',"삭제":'<path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6m4-6v6"/>'};
       if(iconPaths[label]){var actionIcon=document.createElementNS("http://www.w3.org/2000/svg","svg");actionIcon.setAttribute("class","action-icon");actionIcon.setAttribute("viewBox","0 0 24 24");actionIcon.setAttribute("aria-hidden","true");actionIcon.innerHTML=iconPaths[label];strong.prepend(actionIcon);}
       if(cls==="act-c"){
         var icon=el("span","split-icon");icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 2.5C5.5 2 1.5 6.2 1.5 11.5c0 4.8 3.1 8.8 7.8 9.7l3.1-8.4-4.8.8Z"/><path fill="currentColor" opacity=".7" d="m15.2 3-3.1 7.2 4.8-.8-4.3 12.1c5.7-.1 9.9-4.3 9.9-9.6 0-4.1-2.7-7.6-7.3-8.9Z"/></svg>';strong.prepend(icon);
@@ -1485,6 +1649,9 @@
       b.addEventListener("click", onClick);
       return b;
     };
+    actions.appendChild(mk("act-start",missionStatus(current),"",function(){
+      if(changeMission(current,current.mission?.since?"mission-pause":"mission-start"))renderAll();
+    }));
     actions.appendChild(mk("act-a","했음","", function(){ resolveCurrent(current,"done"); }));
     actions.appendChild(mk("act-b","지금 못함","", function(){ postpone(current); }));
     actions.appendChild(mk("act-c","쪼개기","작은 단계로 나누기", function(){ splitCurrent(current); }));
@@ -1497,16 +1664,14 @@
   function resolveCurrent(node, status){
     var p = activeProject(); if(!p) return;
     var before = completionSnapshot(p);
-    pauseTimerNode(node);
-    if(timerNodeId === node.id){ timerNodeId = null; timerProjectId = null; }
     node.status = status;
     node.completedAt = Date.now();
     sweep(p.tasks);
-    recordCompletions(p, before);
+    var reward=recordCompletions(p, before,node);
     save(); renderAll();
     if(status === "done"){
       var m = randomFrom(CELEBRATE_MSGS);
-      showAvatar(m.emoji, m.text);
+      showAvatar(m.emoji, missionFinishText(reward)||m.text);
     }
   }
   function postpone(node){
@@ -1516,6 +1681,8 @@
     loc.arr.splice(loc.idx,1);
     loc.arr.push(node);
     node.postponeCount = (node.postponeCount||0) + 1;
+    pauseMission(node,Date.now());
+    if(node.mission)delete node.mission.focusAt;
     save(); renderAll();
     if(node.postponeCount % 3 === 0){
       var m = randomFrom(NUDGE_MSGS);
@@ -1526,7 +1693,7 @@
     var p = activeProject(); if(!p) return;
     openOvl("쪼개기","한 줄에 하나씩. Enter로 줄바꿈, 순서 자유롭게 수정 가능.", node.text, function(lines){
       if(lines.length === 0) return;
-      node.children = lines.map(function(line){ return newNode(line, node.nonProject); });
+      splitMission(p,node,lines);
       save(); renderAll();
     });
   }
@@ -1538,7 +1705,7 @@
       var loc = locate(p.tasks, node.id);
       if(!loc) return;
       var np = nonProject;
-      var newNodes = lines.map(function(line){ return newNode(line, np); });
+      var newNodes = lines.map(function(line){ return newMissionNode(line, np); });
       loc.arr.splice.apply(loc.arr, [loc.idx + (after ? 1 : 0), 0].concat(newNodes));
       save(); renderAll();
     });
@@ -1563,7 +1730,7 @@
     }
     function historyTime(info){
       var label=el("span","h-meta","· "+(info.estimated?"약 ":"")+formatDuration(info.time));
-      if(info.estimated)label.title="완료 간격으로 추정한 시간 · 첫 완료, 2시간 이상 간격, 일괄 완료는 제외 · Play 스톱워치와 별개";
+      if(info.estimated)label.title="완료 간격으로 추정한 시간 · 첫 완료, 2시간 이상 간격, 일괄 완료는 제외";
       return label;
     }
     function decorate(row,node){
@@ -1738,7 +1905,6 @@
         dialog.addEventListener("close",function(){dialog.remove();});cancel.onclick=function(){dialog.close();};
         remove.onclick=function(){
         var undoProject=structuredClone(p),undoPosition=state.projects.indexOf(p);
-        if(timerProjectId === p.id){ timerNodeId = null; timerProjectId = null; }
         state.projects = state.projects.filter(function(x){ return x.id !== p.id; });
         if(state.activeProjectId === p.id){
           state.activeProjectId = state.projects.length ? state.projects[0].id : null;
@@ -1793,8 +1959,6 @@
         if(data.version === 2 && data.data && data.data.projects){
           if(!confirm("백업 파일로 전체 데이터를 덮어씁니다. 계속할까요?")){ importInput.value=""; return; }
           state = data.data;
-          timerNodeId = null; timerProjectId = null;
-          finalizeAllRunning();
           state.projects.forEach(function(p){ sweep(p.tasks); });
           save(); renderAll();
           alert("불러오기 완료.");
@@ -1820,17 +1984,55 @@
     })(project.tasks, [], []);
     return result;
   }
-  function recordCompletions(project, before){
+  function missionFinishText(reward){
+    if(!reward?.startedAt)return "";
+    return budgetText(reward.elapsedMs)+" 만에 완료"+(reward.goalMs?" · 목표 "+budgetText(reward.goalMs)+(reward.elapsedMs<=reward.goalMs?" 달성":""):"");
+  }
+  function rewardEvent(task,at){
+    // 2.0.2 recognizes rewardVersion 2 for checklist Exp. Only the streak window changes.
+    var reward={key:missionKey(task),label:task.text,completedAt:at,rewardVersion:2,streakVersion:3};
+    if(task.children.length)return {...reward,startedAt:null,goalMs:0,elapsedMs:0};
+    var group=groupFor(task);
+    var goal=task.mission?.goalMs||0,elapsed=missionElapsed(task,at);
+    if(group && group.status==="done" && task.mission){
+      goal=group.mission?.goalMs??group.missionGoalMs??0;elapsed=groupElapsed(group,at);
+    }
+    return {...reward,startedAt:task.mission?.startedAt||null,goalMs:goal,elapsedMs:elapsed};
+  }
+  // The immutable task-note log already travels with the existing sync protocol.
+  // Keep receipts in those events, and index only when the owner/snapshot changes.
+  var indexedEventList,receipts;
+  function missionReceipts(){
+    if(!receipts || indexedEventList!==state.integrationEvents){
+      receipts=new Map();
+      for(var item of state.integrationEvents||[]){
+        var r=item.event?.missionReward;
+        if(!r?.key)continue;
+        var existing=receipts.get(r.key);
+        if(!existing || r.completedAt<existing.completedAt || (r.completedAt===existing.completedAt && String(item.event.id)<existing.eventId)){
+          receipts.set(r.key,{reward:r,completedAt:r.completedAt,eventId:String(item.event.id)});
+        }
+      }
+      indexedEventList=state.integrationEvents;
+    }
+    return receipts;
+  }
+  function recordCompletions(project, before,direct){
     var previous = {};
     before.forEach(function(entry){ previous[entry.id] = entry.status; });
     var changed = completionSnapshot(project).filter(function(entry){
       return previous[entry.id] === "pending" && entry.node.status !== "pending";
     });
     var leaves = changed.filter(function(entry){return !entry.node.children.length;});
+    var reward=null;
+    changed.forEach(function(entry){pauseMission(entry.node,entry.node.completedAt||Date.now());});
+    if(direct?.status==="done" && changed.some(function(entry){return entry.node===direct;})){
+      if(!missionReceipts().has(missionKey(direct)))reward=rewardEvent(direct,direct.completedAt);
+    }
     if(leaves.length){
       var at=Math.max.apply(null,leaves.map(function(entry){return entry.node.completedAt||0;}));
       var gap=lastCompletionAt===null?null:at-lastCompletionAt;
-      changed.forEach(function(entry){entry.node.completionTimeMode="gap";entry.node.completionGapMs=null;playTimers.delete(entry.id);});
+      changed.forEach(function(entry){entry.node.completionTimeMode="gap";entry.node.completionGapMs=null;});
       if(leaves.length===1&&leaves[0].node.status==="done"&&gap>0&&gap<7200000)leaves[0].node.completionGapMs=gap;
       lastCompletionAt=at;
     }
@@ -1849,7 +2051,19 @@
         break;
       }
     });
+    // A recursive check may emit many existing Task Notes, but only the clicked task earns credit.
+    if(reward && records.length)records[0].event.missionReward=reward;
+    var indexReady=receipts && indexedEventList===state.integrationEvents;
     state.integrationEvents = (state.integrationEvents || []).concat(records);
+    if(indexReady){
+      indexedEventList=state.integrationEvents;
+      if(reward && records.length)receipts.set(reward.key,{reward:reward,completedAt:reward.completedAt,eventId:records[0].event.id});
+    }
+    if(reward && records.length){
+      var actionOwner=state.cloudOwner, source=missionSurface;
+      queueMicrotask(()=>{if(state.cloudOwner===actionOwner){notifyMission("rpg-mission-completed",reward,source);notifyMission("selftalkie-missions-changed",{});}});
+    }
+    return reward;
   }
 
   var selftalkieSending = false;
@@ -1894,12 +2108,28 @@
   });
 
   // ---------- 렌더 ----------
+  // Only a visible, running task needs a display clock. Waiting and paused cards do no periodic work.
+  var visibleClocks=new Set(),clockInterval=null;
+  function tickMissionClocks(){visibleClocks.forEach(function(clock){clock.textContent=clock.clock();});}
+  function scheduleMissionClocks(){
+    if(clockInterval!==null){clearInterval(clockInterval);clockInterval=null;}
+    if(visibleClocks.size&&!document.hidden){tickMissionClocks();clockInterval=setInterval(tickMissionClocks,1000);}
+  }
+  var clockObserver=new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting&&entry.target.isConnected)visibleClocks.add(entry.target);
+      else visibleClocks.delete(entry.target);
+    });
+    scheduleMissionClocks();
+  });
+  document.addEventListener("visibilitychange",scheduleMissionClocks);
   function renderAll(){
+    clockObserver.disconnect();visibleClocks.clear();scheduleMissionClocks();
+    playQueues=new WeakMap();
     var original=currentPane;
     paneContexts.forEach(function(p,i){
       if(!state.projects.some(function(x){return x.id===p.projectId;}))p.projectId=(state.projects[i] || state.projects[0] || {}).id || null;
     });
-    syncPaneTimers();
     renderSelftalkie();
     paneContexts.forEach(function(p){
       bindPane(p);
@@ -1913,27 +2143,36 @@
       }
     });
     focusPane(original);
+    document.querySelectorAll('.mission-readout[data-running]').forEach(function(clock){clockObserver.observe(clock);});
     renderProjects();savePaneLayout();save();
   }
 
   window.jjogaeraWidget={
+    projects:function(){return state.projects.map(function(p){return {id:p.id,name:p.name};});},
+    select:function(index,projectId,expectedProjectId){
+      var pane=paneContexts[index];
+      if(!pane||pane.projectId!==expectedProjectId||!state.projects.some(function(p){return p.id===projectId;}))return false;
+      var previous=currentPane;focusPane(pane);
+      try{selectProject(projectId);}finally{focusPane(previous);}
+      return true;
+    },
     tasks:function(){
       var seen={};return paneContexts.map(function(pane){
         var project=state.projects.find(function(p){return p.id===pane.projectId;});
         if(!project||seen[project.id])return null;seen[project.id]=true;
-        var task=findActionable(project.tasks),queue=[];
-        (function collect(nodes){nodes.forEach(function(n){if(n.status!=="pending")return;if(n.children.length)collect(n.children);else queue.push(n);});})(project.tasks);
-        return {nextText:queue[1]?queue[1].text:null,projectId:project.id,projectName:project.name,taskId:task?task.id:null,text:task?task.text:"완료한 프로젝트",pane:paneContexts.indexOf(pane)};
+        var queue=playQueue(project),task=queue.current;
+        return {nextText:queue.next?queue.next.text:null,mission:task?.mission?.since?"running":task?.mission?"paused":"idle",projectId:project.id,projectName:project.name,taskId:task?task.id:null,text:task?task.text:"완료한 프로젝트",pane:paneContexts.indexOf(pane)};
       }).filter(Boolean);
     },
     act:function(projectId,taskId,action){
-      if(["done","postpone"].indexOf(action)<0)return false;
+      if(["done","postpone","mission-start","mission-pause"].indexOf(action)<0)return false;
       var pane=paneContexts.find(function(p){return p.projectId===projectId;});
       var project=state.projects.find(function(p){return p.id===projectId;});
-      var task=project&&findActionable(project.tasks);
+      var task=project&&playQueue(project).current;
       if(!pane||!task||task.id!==taskId)return false;
       var previous=currentPane;focusPane(pane);
-      try{if(action==="done")resolveCurrent(task,"done");else postpone(task);}finally{focusPane(previous);}
+      missionSurface='widget';
+      try{if(action==="done")resolveCurrent(task,"done");else if(action==="postpone")postpone(task);else if(changeMission(task,action))renderAll();}finally{missionSurface=undefined;focusPane(previous);}
       return true;
     }
   };
@@ -1951,6 +2190,9 @@
     return project;
   }
   window.jjogaeraChat={
+    missionRewards:function(){
+      return Array.from(missionReceipts().values(),entry=>({...entry.reward}));
+    },
     projects:function(){return state.projects.map(function(p){return {id:p.id,name:p.name};});},
     get:function(id){var found=chatLocate(id);return found?structuredClone({task:found.task,project:{id:found.project.id,name:found.project.name}}):null;},
     create:function(texts,projectId,key){
@@ -1960,7 +2202,7 @@
         text=String(text).trim();if(!text)throw Error('할 일을 입력해주세요.');
         var id=key?'chat_'+String(key).replace(/[^A-Za-z0-9_-]/g,'').slice(0,100)+'_'+i:null;
         var old=id&&chatLocate(id);if(old){result.push(structuredClone(old.task));return;}
-        var n=newNode(text);if(id)n.id=id;project.tasks.push(n);result.push(structuredClone(n));
+        var n=newMissionNode(text);if(id)n.id=id;project.tasks.push(n);result.push(structuredClone(n));
       });
       save();renderAll();return result;
     },
@@ -1970,14 +2212,16 @@
       var reopen=function(target){target.status='pending';target.completedAt=null;target.completionGapMs=null;target.children.forEach(reopen);};
       var reopenAncestors=function(){(function walk(nodes,ancestors){for(var node of nodes){if(node.id===id){ancestors.forEach(function(a){a.status='pending';a.completedAt=null;a.completionGapMs=null;});return true;}if(walk(node.children,ancestors.concat(node)))return true;}return false;})(p.tasks,[]);};
       if(action==='toggle'){
-        if(data.checked){var at=Date.now();(function done(t){if(t.status==='pending'){t.status='done';t.completedAt=at;pauseTimerNode(t);}t.children.forEach(done);})(n);}
+        if(data.checked){var at=Date.now();(function done(t){if(t.status==='pending'){t.status='done';t.completedAt=at;}t.children.forEach(done);})(n);}
         else{reopen(n);reopenAncestors();}
-        sweep(p.tasks);recordCompletions(p,before);
+        sweep(p.tasks);recordCompletions(p,before,n);
+      }else if(action==="mission-start" || action==="mission-pause"){
+        if(!changeMission(n,action))return {ok:false};
       }else if(action==='project'){
         var destination=state.projects.find(function(project){return project.id===data.projectId;});
         if(!destination)throw Error('옮길 프로젝트가 삭제됐어요. 다시 선택해주세요.');
         if(destination===p)return {ok:true};
-        pauseGlobalTimer();found.loc.arr.splice(found.loc.idx,1);destination.tasks.push(n);
+        found.loc.arr.splice(found.loc.idx,1);destination.tasks.push(n);
         (function transfer(task){var oldKey=p.id+':'+task.id,newKey=destination.id+':'+task.id;if(collapsedTrees[oldKey])collapsedTrees[newKey]=true;delete collapsedTrees[oldKey];task.children.forEach(transfer);})(n);
         saveCollapsedTrees();sweep(p.tasks);sweep(destination.tasks);
       }else if(action==='move'){
@@ -1990,8 +2234,8 @@
       }else if(action==='split'||action==='add'){
         var texts=action==='split'?data.texts:[data.text];
         if(!Array.isArray(texts)||!texts.length||texts.length>100||texts.some(function(t){return !String(t||'').trim();}))throw Error('하위 할 일을 입력해주세요.');
-        n.status='pending';n.completedAt=null;n.completionGapMs=null;pauseTimerNode(n);reopenAncestors();
-        texts.forEach(function(t){n.children.push(newNode(String(t).trim()));});
+        n.status='pending';n.completedAt=null;n.completionGapMs=null;reopenAncestors();
+        splitMission(p,n,texts.map(function(t){return String(t).trim();}));
       }else if(action==='delete'){
         var undoProject=structuredClone(p),position=state.projects.indexOf(p);
         found.loc.arr.splice(found.loc.idx,1);sweep(p.tasks);save();renderAll();
@@ -2002,13 +2246,20 @@
   };
 
   window.jjogaera={
+    missionRewards:window.jjogaeraChat.missionRewards,
     starterState:starterState,
+    getOwner:function(){return state.cloudOwner||null;},
     getState:function(){return JSON.parse(JSON.stringify(state));},
     applyState:function(next){
       var focused=document.activeElement;
       var editing=focused && focused.classList.contains("task-text") ? {id:focused.closest(".task-row").dataset.taskId,pane:focused.closest(".task-pane"),start:focused.selectionStart,end:focused.selectionEnd} : null;
-      if(state.cloudOwner!==next.cloudOwner){lastCompletionAt=null;playTimers.clear();}
-      state=next;clearLegacyRunning();
+      if(state.cloudOwner!==next.cloudOwner){lastCompletionAt=null;}
+      state=next;clearLegacyRunning();reconcileRunningMissions();
+      // Keep the display copy current with applied sync state. A copy left behind
+      // here was later mistaken for local edits and reverted newer work.
+      try{persistDisplay();}catch(e){}
+      notifyMission("selftalkie-missions-changed",{});
+      if(window.parent!==window){try{window.parent.__notifyTaskState?.(state);}catch(e){}}
       renderAll();
       if(editing){
         var row=Array.from(editing.pane.querySelectorAll(".task-row")).find(function(r){return r.dataset.taskId===editing.id;});
@@ -2023,23 +2274,14 @@
   if(!state.projects.length) projectManager.open = true;
   document.getElementById("workspace").classList.toggle("manager-open", projectManager.open);
   clearLegacyRunning();
-  finalizeAllRunning();
   state.projects.forEach(function(p){ sweep(p.tasks); });
   renderAll();
   save();
+  displayBooted=true;
 
-  setInterval(function(){
-    syncPaneTimers();
-    paneContexts.forEach(function(p){
-      var project=state.projects.find(function(x){return x.id===p.projectId;});
-      var node=project && findActionable(project.tasks);
-      var disp=p.root.querySelector(".execute-timer");
-      if(node && disp)disp.textContent="⏱ "+formatDuration(playElapsed(node));
-    });
-  },1000);
 
 })();
 </script>
-<script type="module" src="cloud-bundle.js"></script>
+<script type="module" src="cloud-bundle.js?v=b949a8afd92c"></script>
 </body>
 </html>

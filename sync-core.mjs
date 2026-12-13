@@ -63,10 +63,34 @@ export function materialize(records,activeProjectId) {
   const ps=[...projects.values()];
   return {projects:ps,activeProjectId:projects.has(activeProjectId)?activeProjectId:ps[0]?.id||null,integrationEvents:events};
 }
+function sameCompletion(base,local,remote){
+  const records=[base,local,remote];
+  if(!records.every(r=>r?.kind==='task' && r.id===base.id && (r.fields?.missionCycle||0)===(base.fields?.missionCycle||0)))return false;
+  return base.fields.status==='pending' && [local,remote].every(r=>r.fields.status==='done' && Number.isFinite(r.fields.completedAt));
+}
+function completionOrder(fields){
+  const m=fields.mission;
+  return JSON.stringify([m?.startedAt??null,m?.elapsedMs??null,m?.goalMs??null,fields.completionGapMs??null,fields.completionTimeMode??null]);
+}
+function agreeOnCompletion(record,winner){
+  const fields={...record.fields};
+  for(const k of ['completedAt','completionGapMs','completionTimeMode','mission']){
+    if(Object.hasOwn(winner.fields,k))fields[k]=winner.fields[k];
+    else delete fields[k];
+  }
+  return {...record,fields};
+}
 export function mergeRecord(base,local,remote) {
   if(equal(local,base)) return {value:clone(remote),conflicts:[]};
   if(equal(remote,base)||equal(local,remote)) return {value:clone(local),conflicts:[]};
   if(!base||!local||!remote)return {value:clone(local),conflicts:['항목 삭제 또는 생성']};
+  if(sameCompletion(base,local,remote)){
+    // Two devices completed the same occurrence. Keep the earlier finish and
+    // its coherent stopwatch. Still merge or review independent text/tree edits.
+    const l=local.fields,r=remote.fields;
+    const winner=l.completedAt<r.completedAt || l.completedAt===r.completedAt && completionOrder(l)<=completionOrder(r)?local:remote;
+    local=agreeOnCompletion(local,winner);remote=agreeOnCompletion(remote,winner);
+  }
   const conflicts=[];
   function merge(b,l,r,path){
     if(equal(l,b))return clone(r);

@@ -1,8 +1,11 @@
 import {equal,mergeMaps,mergeRecord} from './sync-core.mjs';
 
+// Deleting a few tasks syncs silently. A larger removal asks once first.
+export const BULK_DELETE_CONFIRM=30;
+
 export class SyncSession {
-  constructor({adapter,local,base={},apply,persist,status}) {
-    Object.assign(this,{adapter,local,base,apply,persist,status});
+  constructor({adapter,local,base={},apply,persist,status,confirmBulkDelete=null}) {
+    Object.assign(this,{adapter,local,base,apply,persist,status,confirmBulkDelete});
     this.remote=null;this.busy=false;this.stopped=false;this.conflicts=[];
   }
   changed(local){this.local=local;this.persist(this.base,this.local);this.schedule();}
@@ -16,6 +19,17 @@ export class SyncSession {
       const merged=mergeMaps(this.base,this.local,this.remote);
       if(merged.conflicts.length){this.conflicts=merged.conflicts;this.status('conflict',merged.conflicts);return;}
       this.base=this.remote;this.local=merged.value;
+      const removed=Object.keys(this.base).filter(k=>k.startsWith('t_')&&this.base[k]&&!this.local[k]);
+      if(removed.length>=BULK_DELETE_CONFIRM && this.confirmBulkDelete){
+        const approved=await this.confirmBulkDelete(removed.length);
+        if(this.stopped)return;
+        if(!approved){
+          // Keep the cloud version of everything this device would have removed.
+          const kept={...this.local};
+          for(const k of Object.keys(this.base))if(this.base[k]&&!kept[k])kept[k]=this.base[k];
+          this.local=kept;
+        }
+      }
       this.persist(this.base,this.local);this.apply(this.local);
       const keys=[...new Set([...Object.keys(this.base),...Object.keys(this.local)])].filter(k=>!equal(this.base[k]||null,this.local[k]||null));
       if(!keys.length){this.status('synced');return;}
