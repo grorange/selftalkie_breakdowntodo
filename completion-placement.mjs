@@ -13,10 +13,12 @@ export function reconcileCompletions(input, source, timer={}){
  }
  const groups=new Map(logs.filter(x=>x.kind==='completion').map(x=>[x.id,x]));
  const live=timer.running&&timer.startIso?{id:'live:'+timer.startIso,start:timer.startIso,stop:null}:null;
+ // A record reopened by the next task is live again under its old ID.
+ const reopened=live&&timer.activeSessionId;
 
  for(const e of Object.values(events).sort((a,b)=>a.completedAt-b.completedAt||a.id.localeCompare(b.id))){
   if(e._groupId&&!groups.has(e._groupId))continue;
-  if(e._placementVersion===2&&e._recordId&&!logs.some(x=>x.id===e._recordId)&&e._recordId!==live?.id&&!e._recordId.startsWith('live:'))continue;
+  if(e._placementVersion===2&&e._recordId&&!logs.some(x=>x.id===e._recordId)&&e._recordId!==live?.id&&e._recordId!==reopened&&!e._recordId.startsWith('live:'))continue;
   if(e._recordId?.startsWith('live:')&&e._recordId!==live?.id&&!logs.some(x=>x.kind!=='completion'&&(ms(x.start)===ms(e._recordId.slice(5))||(ms(x.start)<=ms(e.localTime)&&ms(e.localTime)<ms(x.stop)))))continue;
   const t=ms(e.localTime),candidates=[...logs.filter(x=>x.kind!=='completion'),...(live?[live]:[])];
   const score=x=>{const a=ms(x.start),b=x.stop?ms(x.stop):Math.max(t,Date.now())+1;return a<=t&&t<b?[0,0,0]:[1,Math.min(Math.abs(t-a),Math.abs(t-b)),b<=t?0:1];};

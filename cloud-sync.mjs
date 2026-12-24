@@ -4,7 +4,7 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithCredential,onAuthSt
 import {getFirestore,collection,doc,onSnapshot,getDocsFromServer,runTransaction,serverTimestamp,query,where,Timestamp} from 'firebase/firestore';
 import {flatten,materialize,equal} from './sync-core.mjs';
 import {SyncSession,mergeTransaction} from './sync-session.mjs';
-import {switchForTask} from './task-activity.mjs';
+import {switchForTask,finishForTask} from './task-activity.mjs';
 import {browserDeviceId} from './timer-sessions.mjs';
 
 const config={apiKey:'AIzaSyDlJDIpV-qrerpEfvtRKl8StS6cIIYi8SU',authDomain:'selftalkie-fd7e7.firebaseapp.com',projectId:'selftalkie-fd7e7',appId:'1:937750513581:web:f55f347272e44f694bc324'};
@@ -142,17 +142,17 @@ function watchActivities(user){
   },()=>{});
 }
 let activityQueue=Promise.resolve();
-if(standalone)window.jjogaeraStartActivity=activityId=>{
+const followTask=(rule,failure)=>activityId=>{
   const uid=auth.currentUser?.uid,at=Date.now();
   if(!uid)return;
-  const failed=()=>window.jjogaeraActivities.failed('할 일은 시작했지만 활동타이머는 바꾸지 못했어요. 캘린더에서 고쳐주세요.');
+  const failed=()=>window.jjogaeraActivities.failed(failure);
   if(!navigator.onLine){failed();return;}
   activityQueue=activityQueue.then(()=>runTransaction(db,async tx=>{
     if(auth.currentUser?.uid!==uid)return;
     const keys=['activities','timelog','timer'];
     const refs=keys.map(key=>doc(db,'users',uid,'selftalkie',key)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
     const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?snap.data().value:null]));
-    const changed=switchForTask(records,{activityId,deviceId:browserDeviceId(),at});
+    const changed=rule(records,{activityId,deviceId:browserDeviceId(),at});
     // One transaction, so ending the old activity and starting the new one cannot be split.
     refs.forEach((ref,i)=>{
       const key=keys[i];if(!(key in changed))return;
@@ -161,6 +161,10 @@ if(standalone)window.jjogaeraStartActivity=activityId=>{
     });
   })).catch(failed);
 };
+if(standalone){
+  window.jjogaeraStartActivity=followTask(switchForTask,'할 일은 시작했지만 활동타이머는 바꾸지 못했어요. 캘린더에서 고쳐주세요.');
+  window.jjogaeraFinishActivity=followTask(finishForTask,'할 일은 끝냈지만 활동타이머는 끄지 못했어요. 직접 꺼주세요.');
+}
 onAuthStateChanged(auth,async user=>{
   if(desktopState)return;
   watchActivities(user);

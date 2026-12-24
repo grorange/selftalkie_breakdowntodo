@@ -986,6 +986,19 @@
     if(window.parent!==window)window.parent.__startTaskActivity?.(state.cloudOwner,id);
     else window.jjogaeraStartActivity?.(id);
   }
+  // A direct 했음 or check ends the activity once the whole top-level task is resolved.
+  function finishActivity(node){
+    var root=rootTask(node),id=taskActivityId(node),started=false,stillRunning=false;
+    if(root.status==="pending")return;
+    walkMissions([root],function(n){started=started||!!n.mission?.startedAt;});
+    if(!started)return;
+    for(var project of state.projects)walkMissions(project.tasks,function(n){
+      if(n.mission?.since && activities && resolveActivity(taskActivityId(n)).id===resolveActivity(id).id)stillRunning=true;
+    });
+    if(stillRunning)return;
+    if(window.parent!==window)window.parent.__finishTaskActivity?.(state.cloudOwner,id);
+    else window.jjogaeraFinishActivity?.(id);
+  }
   function fillActivitySelect(select){
     select.hidden=!activities;
     if(!activities)return;
@@ -2098,6 +2111,7 @@
     var leaves = changed.filter(function(entry){return !entry.node.children.length;});
     var reward=null;
     changed.forEach(function(entry){pauseMission(entry.node,entry.node.completedAt||Date.now());});
+    if(direct?.status==="done" && changed.length)finishActivity(direct);
     if(direct?.status==="done" && changed.some(function(entry){return entry.node===direct;})){
       if(!missionReceipts().has(missionKey(direct)))reward=rewardEvent(direct,direct.completedAt);
     }
@@ -2355,6 +2369,6 @@
 
 })();
 </script>
-<script type="module" src="cloud-bundle.js?v=a707416049b3"></script>
+<script type="module" src="cloud-bundle.js?v=488a4d9fec14"></script>
 </body>
 </html>
