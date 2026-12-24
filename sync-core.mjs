@@ -104,6 +104,8 @@ export function mergeRecord(base,local,remote) {
       }
       return out;
     }
+    // A label chosen on two devices is not worth blocking sync: the later upload wins.
+    if(path==='fields.activityId')return clone(l??r);
     conflicts.push(path);return clone(l);
   }
   return {value:merge(base,local,remote,''),conflicts};

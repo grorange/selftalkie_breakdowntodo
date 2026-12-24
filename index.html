@@ -110,6 +110,13 @@
     flex-shrink:0;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;
     background:var(--teal-soft);color:var(--teal);
   }
+  .task-activity{
+    flex:0 0 auto;max-width:112px;min-width:0;padding:3px 4px;border:1px solid var(--theme-border);border-radius:6px;
+    background:var(--theme-input);color:#354058;font:inherit;font-size:11px;text-overflow:ellipsis;cursor:pointer;
+  }
+  .task-activity:focus-visible{outline:2px solid var(--accent);}
+  .task-activity[hidden]{display:none;}
+  @media(max-width:520px){.task-activity{max-width:84px;}}
   .empty-msg{text-align:center;color:var(--sub);padding:26px 8px;font-size:13px;line-height:1.6;}
 
   /* 드래그 핸들 & 행 삭제 */
@@ -958,9 +965,70 @@
       window.parent.dispatchEvent(new window.parent.CustomEvent(name,{detail:{...detail,source,owner:state.cloudOwner}}));
     }
   }
+  // ---------- 할 일의 활동 ----------
+  // Only a top-level task stores activityId. Everything below it always follows that task.
+  var DEFAULT_ACTIVITY="__jjogaera_work__";
+  var activities=null;
+  function resolveActivity(id){
+    function find(key){return activities.find(function(a){return a.id===key;})||activities.find(function(a){return a["mergedFrom_"+key];});}
+    return (id&&find(id))||find(DEFAULT_ACTIVITY)||{id:DEFAULT_ACTIVITY,name:"기본작업"};
+  }
+  function rootTask(node){
+    for(var project of state.projects)for(var task of project.tasks){
+      if(task===node||locate(task.children,node.id))return task;
+    }
+    return node;
+  }
+  function taskActivityId(node){return rootTask(node).activityId||DEFAULT_ACTIVITY;}
+  // Call only for a direct press. Synced starts from other devices already moved the timer there.
+  function followActivity(node){
+    var id=taskActivityId(node);
+    if(window.parent!==window)window.parent.__startTaskActivity?.(state.cloudOwner,id);
+    else window.jjogaeraStartActivity?.(id);
+  }
+  function fillActivitySelect(select){
+    select.hidden=!activities;
+    if(!activities)return;
+    var found=chatLocate(select.dataset.activityTask);
+    var current=resolveActivity(found&&found.task.activityId);
+    var options=activities.some(function(a){return a.id===current.id;})?activities:[current].concat(activities);
+    select.replaceChildren.apply(select,options.map(function(a){
+      var option=el("option",null,a.name);option.value=a.id;return option;
+    }));
+    select.value=current.id;
+    select.title="활동: "+current.name;
+  }
+  function activitySelect(task){
+    var select=el("select","task-activity");
+    select.dataset.activityTask=task.id;
+    select.setAttribute("aria-label",task.text+" · 활동");
+    fillActivitySelect(select);
+    select.addEventListener("change",function(){
+      var found=chatLocate(task.id);if(!found)return;
+      found.task.activityId=select.value;
+      save();
+      document.querySelectorAll(".task-activity").forEach(fillActivitySelect);
+      var running=false;walkMissions([found.task],function(n){running=running||!!n.mission?.since;});
+      if(running)followActivity(found.task);
+    });
+    return select;
+  }
+  window.jjogaeraActivities={
+    set:function(list){
+      var next=Array.isArray(list)?list:null;
+      if(JSON.stringify(next)===JSON.stringify(activities))return;
+      activities=next;
+      document.querySelectorAll(".task-activity").forEach(fillActivitySelect);
+    },
+    failed:function(text){showAvatar("⏱️",text);}
+  };
   function changeMission(node,action){
     if(node.status!=="pending"||node.children.length)return false;
-    if(action==="mission-start")return startMission(node,Date.now());
+    if(action==="mission-start"){
+      var started=startMission(node,Date.now());
+      if(started)followActivity(node);
+      return started;
+    }
     if(action==="mission-pause" && node.mission?.since){pauseMission(node,Date.now());return true;}
     return false;
   }
@@ -1373,9 +1441,12 @@
     if(!from || (targetId && !target))return;
     var moved=from.arr[from.idx],anchor=target && target.arr[target.idx];
     if(p===sourceProject && targetId && locate(moved.children,targetId))return;
+    // A subtask moved out to the top level keeps the activity it was following.
+    var oldActivity=taskActivityId(moved);
     from.arr.splice(from.idx,1);
     target=targetId ? locate(p.tasks,targetId) : null;
     var destination=mode==="root" ? p.tasks : mode==="inside" ? anchor.children : target.arr;
+    if(from.arr!==sourceProject.tasks&&destination===p.tasks)moved.activityId=oldActivity;
     var index=(mode==="inside" || mode==="root") ? destination.length : target.idx+(mode==="after" ? 1 : 0);
     destination.splice(index,0,moved);
     if(p!==sourceProject){
@@ -1539,6 +1610,7 @@
       row.appendChild(ti);
       if(hasChildren && collapsed) row.appendChild(el("span","tree-count","하위 " + countPendingLeaves(task.children) + "개"));
       if(task.nonProject) row.appendChild(el("span","np-badge","별도"));
+      if(!depth) row.appendChild(activitySelect(task));
       var delBtn = el("button","row-delete","✕");
       delBtn.type = "button";
       delBtn.title = "삭제";
@@ -2221,6 +2293,7 @@
         var destination=state.projects.find(function(project){return project.id===data.projectId;});
         if(!destination)throw Error('옮길 프로젝트가 삭제됐어요. 다시 선택해주세요.');
         if(destination===p)return {ok:true};
+        n.activityId=taskActivityId(n);
         found.loc.arr.splice(found.loc.idx,1);destination.tasks.push(n);
         (function transfer(task){var oldKey=p.id+':'+task.id,newKey=destination.id+':'+task.id;if(collapsedTrees[oldKey])collapsedTrees[newKey]=true;delete collapsedTrees[oldKey];task.children.forEach(transfer);})(n);
         saveCollapsedTrees();sweep(p.tasks);sweep(destination.tasks);
@@ -2282,6 +2355,6 @@
 
 })();
 </script>
-<script type="module" src="cloud-bundle.js?v=b949a8afd92c"></script>
+<script type="module" src="cloud-bundle.js?v=a707416049b3"></script>
 </body>
 </html>

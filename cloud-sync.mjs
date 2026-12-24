@@ -4,6 +4,8 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithCredential,onAuthSt
 import {getFirestore,collection,doc,onSnapshot,getDocsFromServer,runTransaction,serverTimestamp,query,where,Timestamp} from 'firebase/firestore';
 import {flatten,materialize,equal} from './sync-core.mjs';
 import {SyncSession,mergeTransaction} from './sync-session.mjs';
+import {switchForTask} from './task-activity.mjs';
+import {browserDeviceId} from './timer-sessions.mjs';
 
 const config={apiKey:'AIzaSyDlJDIpV-qrerpEfvtRKl8StS6cIIYi8SU',authDomain:'selftalkie-fd7e7.firebaseapp.com',projectId:'selftalkie-fd7e7',appId:'1:937750513581:web:f55f347272e44f694bc324'};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
@@ -121,8 +123,47 @@ window.addEventListener('jjogaera-change',()=>{
 window.jjogaeraPersistLocal=async()=>{if(session){session.changed(flatten(window.jjogaera.getState()));session.stop();}unlisten?.();++generation;};
 window.addEventListener('offline',()=>status('offline'));
 window.addEventListener('online',()=>session?.schedule());
+// The standalone page has no host app, so it reads the activity list and moves the timer itself.
+const standalone=window.parent===window&&!desktopState;
+let unlistenActivities=null;
+function watchActivities(user){
+  unlistenActivities?.();unlistenActivities=null;
+  if(!standalone)return;
+  const key='jjogaera_activities_'+user?.uid;
+  let cached=null;
+  if(user)try{cached=JSON.parse(localStorage.getItem(key)||'null');}catch{}
+  window.jjogaeraActivities.set(cached);
+  if(!user)return;
+  unlistenActivities=onSnapshot(doc(db,'users',user.uid,'selftalkie','activities'),snap=>{
+    if(auth.currentUser?.uid!==user.uid||!snap.exists())return;
+    const items=snap.data().value?.items||[];
+    window.jjogaeraActivities.set(items);
+    try{localStorage.setItem(key,JSON.stringify(items));}catch{}
+  },()=>{});
+}
+let activityQueue=Promise.resolve();
+if(standalone)window.jjogaeraStartActivity=activityId=>{
+  const uid=auth.currentUser?.uid,at=Date.now();
+  if(!uid)return;
+  const failed=()=>window.jjogaeraActivities.failed('할 일은 시작했지만 활동타이머는 바꾸지 못했어요. 캘린더에서 고쳐주세요.');
+  if(!navigator.onLine){failed();return;}
+  activityQueue=activityQueue.then(()=>runTransaction(db,async tx=>{
+    if(auth.currentUser?.uid!==uid)return;
+    const keys=['activities','timelog','timer'];
+    const refs=keys.map(key=>doc(db,'users',uid,'selftalkie',key)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+    const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?snap.data().value:null]));
+    const changed=switchForTask(records,{activityId,deviceId:browserDeviceId(),at});
+    // One transaction, so ending the old activity and starting the new one cannot be split.
+    refs.forEach((ref,i)=>{
+      const key=keys[i];if(!(key in changed))return;
+      const old=snaps[i].data();
+      tx.set(ref,{schema:1,value:changed[key],revision:(old?.revision||0)+1,previous:old?[{revision:old.revision,value:old.value},...(old.previous||[])].slice(0,3):[],updatedAt:serverTimestamp()});
+    });
+  })).catch(failed);
+};
 onAuthStateChanged(auth,async user=>{
   if(desktopState)return;
+  watchActivities(user);
   const gen=++generation;localReadable=false;session?.stop();session=null;unlisten?.();unlisten=null;
   login.hidden=!!user;logout.hidden=!user;historyButton.hidden=!user;resolve.hidden=true;historyRecords=new Map();refreshHistory=null;
   if(!user){label.textContent='이 기기에 저장 중 · Google 로그인으로 동기화';return;}
