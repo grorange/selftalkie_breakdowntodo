@@ -1,14 +1,15 @@
 import {equal,mergeMaps,mergeRecord} from './sync-core.mjs';
 
-// Deleting a few tasks syncs silently. A larger removal asks once first.
+// Tasks the user deleted themselves sync silently, however many. A larger removal
+// nobody pressed delete for (a stale or damaged copy) asks once first.
 export const BULK_DELETE_CONFIRM=30;
 
 export class SyncSession {
-  constructor({adapter,local,base={},apply,persist,status,confirmBulkDelete=null}) {
-    Object.assign(this,{adapter,local,base,apply,persist,status,confirmBulkDelete});
+  constructor({adapter,local,base={},apply,persist,status,confirmBulkDelete=null,deleted=new Set()}) {
+    Object.assign(this,{adapter,local,base,apply,persist,status,confirmBulkDelete,deleted});
     this.remote=null;this.busy=false;this.stopped=false;this.conflicts=[];
   }
-  changed(local){this.local=local;this.persist(this.base,this.local);this.schedule();}
+  changed(local,deleted=[]){for(const k of deleted)this.deleted.add(k);this.local=local;this.persist(this.base,this.local);this.schedule();}
   receive(remote){this.remote=remote;this.schedule();}
   schedule(){if(this.stopped)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),600);}
   stop(){this.stopped=true;clearTimeout(this.timer);}
@@ -19,7 +20,7 @@ export class SyncSession {
       const merged=mergeMaps(this.base,this.local,this.remote);
       if(merged.conflicts.length){this.conflicts=merged.conflicts;this.status('conflict',merged.conflicts);return;}
       this.base=this.remote;this.local=merged.value;
-      const removed=Object.keys(this.base).filter(k=>k.startsWith('t_')&&this.base[k]&&!this.local[k]);
+      const removed=Object.keys(this.base).filter(k=>k.startsWith('t_')&&this.base[k]&&!this.local[k]&&!this.deleted.has(k));
       if(removed.length>=BULK_DELETE_CONFIRM && this.confirmBulkDelete){
         const approved=await this.confirmBulkDelete(removed.length);
         if(this.stopped)return;

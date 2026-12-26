@@ -113,10 +113,11 @@ window.addEventListener('jjogaera-change',()=>{
   if(applying)return;
   try{
     const local=flatten(window.jjogaera.getState());
-    if(session)session.changed(local);
+    const deleted=window.jjogaera.takeDeleted();
+    if(session)session.changed(local,deleted);
     else if(displayOwner){
       const key=storageKey(displayOwner),saved=JSON.parse(localStorage.getItem(key)||'null');
-      if(saved)localStorage.setItem(key,JSON.stringify({...saved,local,savedAt:Date.now()}));
+      if(saved)localStorage.setItem(key,JSON.stringify({...saved,local,deleted:[...(saved.deleted||[]),...deleted],savedAt:Date.now()}));
     }
   }catch(e){status('error',e);}
 });
@@ -226,9 +227,12 @@ onAuthStateChanged(auth,async user=>{
       }).then(({result,values})=>{for(const [id,v] of Object.entries(values))ingest(id,v);return result;})
     };
     refreshHistory=async()=>{const snap=await getDocsFromServer(ref);if(gen!==generation)return;snap.forEach(d=>historyRecords.set(d.id,d.data()));};
+    // Deletions the user pressed, kept until the server has them. An undone deletion drops out.
+    const deleted=new Set(stored?.deleted||[]);
     const persist=(base,local)=>{
+      for(const k of deleted)if(!base[k]||local[k])deleted.delete(k);
       if(equal(base,remoteCache))safeCursor=cursor;
-      localStorage.setItem(key,JSON.stringify({base,local,cursor:safeCursor,savedAt:Date.now()}));
+      localStorage.setItem(key,JSON.stringify({base,local,cursor:safeCursor,deleted:[...deleted],savedAt:Date.now()}));
     };
     // Last safety net: a large deletion is confirmed before it reaches other devices.
     const confirmBulkDelete=async count=>{
@@ -241,7 +245,7 @@ onAuthStateChanged(auth,async user=>{
       applying=true;
       try{window.jjogaera.applyState({...materialize(records,window.jjogaera.getState().activeProjectId),cloudOwner:uid});}finally{applying=false;}
     };
-    session=new SyncSession({adapter,local,base:stored?.base||{},apply,persist,status,confirmBulkDelete});
+    session=new SyncSession({adapter,local,base:stored?.base||{},apply,persist,status,confirmBulkDelete,deleted});
     persist(session.base,session.local);apply(local);
     localReadable=!!stored||Object.keys(local).length>0;
     if(localReadable&&window.parent!==window)window.parent.__onBreakdownStoreReady?.(uid);

@@ -250,7 +250,7 @@
     padding:6px 9px;border-radius:6px;opacity:1;
   }
   .routine-toggle.active{opacity:1;background:var(--teal-soft);}
-  .routine-reset-row{margin:10px 0 4px;}
+  .routine-reset-row{margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:8px;}
   .routine-log{margin-top:16px;font-size:12.5px;color:var(--sub);}
   .routine-log-title{font-size:13px;font-weight:700;color:var(--teal);margin:0 0 6px;padding-top:12px;border-top:1px dashed var(--line);}
   .routine-log-row{padding:2px 0;}
@@ -419,6 +419,17 @@
   .act-f{background:#f8f2f3;color:#a77880;padding:7px!important;}
   .np-badge{font-size:9px;padding:1px 4px;}
   #workspace>.project-manager{padding:9px 10px;margin-top:4px;}
+  .routine-editor{border:1px solid var(--theme-border,var(--line));border-radius:12px;padding:18px;max-width:460px;width:calc(100% - 32px);max-height:84vh;box-sizing:border-box;overflow:auto;color:var(--ink);background:var(--theme-surface,#fff);}
+  .routine-editor::backdrop{background:#28233460;}
+  .routine-editor h2{font-size:16px;margin:0 0 8px;overflow-wrap:anywhere;}
+  .routine-editor p{font-size:12.5px;line-height:1.6;margin:0 0 10px;color:var(--sub);}
+  .routine-editor-list{max-height:46vh;overflow:auto;}
+  .routine-editor-row,.routine-editor-add{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .routine-editor-row input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;}
+  .routine-editor-text,.routine-editor-add input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--theme-border,var(--line));border-radius:8px;font:inherit;font-size:13px;color:inherit;background:var(--theme-input,#fff);}
+  .routine-editor .row-delete{opacity:.8;flex:none;}
+  .routine-editor-note:empty{display:none;}
+  .routine-editor-add{margin:10px 0;}
   .category-dialog{border:1px solid #e1ddeb;border-radius:12px;padding:18px;max-width:360px;width:calc(100% - 32px);max-height:80vh;color:#393346;}
   .category-dialog h2{font-size:16px;margin:0 0 12px;}.category-option{display:block;width:100%;text-align:left;padding:12px;border:0;border-radius:6px;margin-bottom:5px;background:#f5f3f9;color:#53496c;cursor:pointer;}.category-option[aria-pressed=true]{background:#e9e2fa;}.category-dialog::backdrop{background:#28233460;}
 
@@ -1146,6 +1157,9 @@
     if(displayBooted)state.savedAt=Date.now();
     projectStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
+  // Tasks removed by a direct delete. Sync asks before any other large removal.
+  var deletedKeys=[];
+  function noteDeleted(nodes){walkMissions(nodes,function(n){deletedKeys.push("t_"+n.id);});}
   function save(){
     if(state.starterDemo && JSON.stringify(state.projects)!==JSON.stringify(starterState().projects))state.starterDemo=false;
     persistDisplay();
@@ -1258,7 +1272,9 @@
   ovl.addEventListener("click", function(e){ if(e.target === ovl) closeOvl(); });
 
   async function resetRoutine(p){
-    var prompt="\""+p.name+"\" 루틴을 리셋할까요?\n지금까지 기록은 '지난 루틴 기록'으로 남고, 리스트는 처음 상태로 돌아갑니다.";
+    var base=p.tasks.filter(inRoutine);
+    if(!base.length){showAvatar("🔁","기본 목록이 비어 있어요. ‘기본 목록 편집’에서 추가해주세요.");return;}
+    var prompt="\""+p.name+"\" 루틴을 리셋할까요?\n기본 목록 "+base.length+"개만 다시 할 일로 돌아갑니다. 이번 결과는 '지난 루틴 기록'으로 남습니다.";
     var ask=window.parent!==window && window.parent.showConfirm;
     var owner=state.cloudOwner,version=projectVersion(p);
     if(!(ask?await ask(prompt):confirm(prompt)) || state.cloudOwner!==owner || !state.projects.includes(p) || projectVersion(p)!==version)return;
@@ -1268,7 +1284,7 @@
         if(n.children.length) count(n.children);
         else { total++; if(n.status === "done") doneCount++; }
       });
-    })(p.tasks);
+    })(base);
     p.routineLog = p.routineLog || [];
     p.routineLog.unshift({ at: Date.now(), done: doneCount, total: total });
     (function resetTree(nodes){
@@ -1281,8 +1297,68 @@
         n.postponeCount = 0;
         resetTree(n.children);
       });
-    })(p.tasks);
+    })(base);
     save(); renderAll();
+  }
+  // A top-level task belongs to its project's routine unless routine is false; subtasks follow it.
+  function inRoutine(task){return task.routine!==false;}
+  function setRoutine(p,on){
+    p.isRoutine=on;
+    p.tasks.forEach(function(n){
+      if(n.routine!==undefined)return;
+      // Work finished before the project became a routine is history, not part of it.
+      if(on){if(n.status!=="pending")n.routine=false;}
+      // Remember the base list, so switching off and on again keeps today's finished steps in it.
+      else n.routine=true;
+    });
+  }
+  function openRoutineEditor(projectId){
+    var pane=currentPane,dialog=el("dialog","routine-editor"),shown=new Set();
+    var project=function(){return state.projects.find(function(p){return p.id===projectId;});};
+    if(!project())return;
+    dialog.setAttribute("aria-label","루틴 기본 목록 편집");
+    var list=el("div","routine-editor-list"),note=el("p","routine-editor-note");
+    function change(id,edit){
+      var found=chatLocate(id);
+      if(found&&found.project.id===projectId){focusPane(pane);edit(found.task);}
+      draw();
+    }
+    function draw(){
+      var p=project();if(!p){dialog.close();return;}
+      var top=list.scrollTop;list.replaceChildren();
+      (function walk(nodes,depth){nodes.forEach(function(n){
+        if(!depth){if(inRoutine(n)||n.status==="pending")shown.add(n.id);if(!shown.has(n.id))return;}
+        var row=el("div","routine-editor-row");row.dataset.taskId=n.id;row.style.marginLeft=Math.min(depth,4)*18+"px";
+        if(!depth){
+          var keep=el("input");keep.type="checkbox";keep.checked=inRoutine(n);
+          keep.setAttribute("aria-label",n.text+" · 리셋할 때 다시 넣기");
+          keep.addEventListener("change",function(){change(n.id,function(t){t.routine=keep.checked;save();renderAll();});});
+          row.append(keep);
+        }
+        var input=el("input","routine-editor-text");input.type="text";input.value=n.text;input.maxLength=300;input.setAttribute("aria-label","할 일 이름");
+        input.addEventListener("change",function(){var value=input.value.trim();change(n.id,function(t){if(value&&value!==t.text){t.text=value;save();renderAll();}});});
+        input.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();input.blur();}});
+        var remove=el("button","row-delete","✕");remove.type="button";remove.title="삭제";remove.setAttribute("aria-label",n.text+" 삭제");
+        remove.addEventListener("click",function(){change(n.id,function(t){if(state.activeProjectId!==projectId)selectProject(projectId);deleteNode(t);});});
+        row.append(input);if(n.status!=="pending")row.append(el("span","np-badge","완료"));row.append(remove);
+        list.append(row);walk(n.children,depth+1);
+      });})(p.tasks,0);
+      if(!list.children.length)list.append(el("div","empty-msg","기본 목록이 비어 있어요. 아래에서 추가하세요."));
+      var past=p.tasks.filter(function(n){return !shown.has(n.id);}).length;
+      note.textContent=past?"예전에 끝낸 할 일 "+past+"개는 기록으로만 남고 리셋해도 돌아오지 않아요.":"";
+      list.scrollTop=top;
+    }
+    var form=el("form","routine-editor-add"),text=el("input"),add=el("button","btn btn-primary","추가");
+    text.type="text";text.maxLength=300;text.placeholder="기본 목록에 추가";text.setAttribute("aria-label","기본 목록에 추가");add.type="submit";
+    form.append(text,add);
+    form.addEventListener("submit",function(e){
+      e.preventDefault();var p=project(),value=text.value.trim();if(!p||!value)return;
+      p.tasks.push(newMissionNode(value));text.value="";save();renderAll();draw();list.scrollTop=list.scrollHeight;text.focus();
+    });
+    var close=el("button","btn btn-neutral","닫기");close.type="button";close.onclick=function(){dialog.close();};
+    dialog.append(el("h2",null,project().name+" · 기본 목록"),el("p",null,"체크한 할 일은 루틴을 리셋할 때마다 다시 나와요. 체크를 끄면 이번만 하는 일이 됩니다."),list,note,form,close);
+    dialog.addEventListener("close",function(){dialog.remove();});
+    draw();document.body.append(dialog);dialog.showModal();close.focus();
   }
 
   // ---------- 진행중 프로젝트 헤더 (드롭다운으로 선택) ----------
@@ -1323,7 +1399,9 @@
       var resetBtn = el("button","btn btn-ghost routine-reset-btn","루틴 리셋");
       var resetIcon=document.createElementNS("http://www.w3.org/2000/svg","svg");resetIcon.setAttribute("class","action-icon");resetIcon.setAttribute("viewBox","0 0 24 24");resetIcon.setAttribute("aria-hidden","true");resetIcon.innerHTML='<path d="M3 11a9 9 0 1 1 2.7 6.4M3 4v7h7"/>';resetBtn.prepend(resetIcon);
       resetBtn.addEventListener("click", function(){ resetRoutine(p); });
-      resetRow.appendChild(resetBtn);
+      var editBtn=el("button","btn btn-ghost routine-reset-btn","기본 목록 편집");
+      editBtn.addEventListener("click",function(){openRoutineEditor(p.id);});
+      resetRow.append(resetBtn,editBtn);
       activeProjHead.appendChild(resetRow);
     }
   }
@@ -1401,7 +1479,7 @@
     if(window.parent!==window && window.parent.__showDeletionUndo){window.parent.__showDeletionUndo(restore);return;}
     var bar=el("div",null,"삭제했어. "),button=el("button",null,"되돌리기");
     bar.setAttribute("role","status");bar.style.cssText="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10000;background:#293440;color:white;border-radius:16px;padding:12px 18px;font-size:13px";
-    button.style.cssText="margin-left:16px;border:0;background:transparent;color:#d8c4ff;cursor:pointer";bar.append(button);document.body.append(bar);
+    button.style.cssText="margin-left:16px;border:0;background:transparent;color:#d8c4ff;cursor:pointer";bar.append(button);(document.querySelector("dialog.routine-editor[open]")||document.body).append(bar);
     var expiry=setTimeout(function(){bar.remove();},15000);
     button.onclick=function(){clearTimeout(expiry);var result=restore();if(result.ok)bar.remove();else{bar.textContent=result.error;setTimeout(function(){bar.remove();},6000);}};
   }
@@ -1410,7 +1488,7 @@
     var loc = locate(p.tasks, task.id);
     if(!loc) return;
     var undoProject=structuredClone(p),undoPosition=state.projects.indexOf(p);
-    loc.arr.splice(loc.idx, 1);
+    noteDeleted(loc.arr.splice(loc.idx, 1));
     sweep(p.tasks);
     save(); renderAll();
     offerProjectUndo(undoProject,projectVersion(p),undoPosition);
@@ -1462,6 +1540,7 @@
     if(from.arr!==sourceProject.tasks&&destination===p.tasks)moved.activityId=oldActivity;
     var index=(mode==="inside" || mode==="root") ? destination.length : target.idx+(mode==="after" ? 1 : 0);
     destination.splice(index,0,moved);
+    if(p!==sourceProject||destination!==p.tasks)delete moved.routine;
     if(p!==sourceProject){
       (function transfer(n){
         var oldKey=sourceProject.id+":"+n.id,newKey=p.id+":"+n.id;
@@ -1623,6 +1702,7 @@
       row.appendChild(ti);
       if(hasChildren && collapsed) row.appendChild(el("span","tree-count","하위 " + countPendingLeaves(task.children) + "개"));
       if(task.nonProject) row.appendChild(el("span","np-badge","별도"));
+      if(!depth && !inRoutine(task) && activeProject().isRoutine) row.appendChild(el("span","np-badge","이번만"));
       if(!depth) row.appendChild(activitySelect(task));
       var delBtn = el("button","row-delete","✕");
       delBtn.type = "button";
@@ -1975,7 +2055,7 @@
       routineBtn.title = p.isRoutine ? "루틴 프로젝트 해제" : "루틴 프로젝트로 설정 (모닝루틴, 수면루틴 등)";
       routineBtn.addEventListener("click", function(e){
         e.stopPropagation();
-        p.isRoutine = !p.isRoutine;
+        setRoutine(p,!p.isRoutine);
         save(); renderAll();
       });
 
@@ -1990,6 +2070,8 @@
         dialog.addEventListener("close",function(){dialog.remove();});cancel.onclick=function(){dialog.close();};
         remove.onclick=function(){
         var undoProject=structuredClone(p),undoPosition=state.projects.indexOf(p);
+        // Sync may have replaced the project object while this dialog was open.
+        noteDeleted((state.projects.find(function(x){return x.id===p.id;})||p).tasks);
         state.projects = state.projects.filter(function(x){ return x.id !== p.id; });
         if(state.activeProjectId === p.id){
           state.activeProjectId = state.projects.length ? state.projects[0].id : null;
@@ -2307,7 +2389,7 @@
         var destination=state.projects.find(function(project){return project.id===data.projectId;});
         if(!destination)throw Error('옮길 프로젝트가 삭제됐어요. 다시 선택해주세요.');
         if(destination===p)return {ok:true};
-        n.activityId=taskActivityId(n);
+        n.activityId=taskActivityId(n);delete n.routine;
         found.loc.arr.splice(found.loc.idx,1);destination.tasks.push(n);
         (function transfer(task){var oldKey=p.id+':'+task.id,newKey=destination.id+':'+task.id;if(collapsedTrees[oldKey])collapsedTrees[newKey]=true;delete collapsedTrees[oldKey];task.children.forEach(transfer);})(n);
         saveCollapsedTrees();sweep(p.tasks);sweep(destination.tasks);
@@ -2325,7 +2407,7 @@
         splitMission(p,n,texts.map(function(t){return String(t).trim();}));
       }else if(action==='delete'){
         var undoProject=structuredClone(p),position=state.projects.indexOf(p);
-        found.loc.arr.splice(found.loc.idx,1);sweep(p.tasks);save();renderAll();
+        noteDeleted(found.loc.arr.splice(found.loc.idx,1));sweep(p.tasks);save();renderAll();
         offerProjectUndo(undoProject,projectVersion(p),position);return {ok:true};
       }else throw Error('지원하지 않는 할 일 동작이에요.');
       save();renderAll();return {ok:true};
@@ -2336,6 +2418,7 @@
     missionRewards:window.jjogaeraChat.missionRewards,
     starterState:starterState,
     getOwner:function(){return state.cloudOwner||null;},
+    takeDeleted:function(){return deletedKeys.splice(0);},
     getState:function(){return JSON.parse(JSON.stringify(state));},
     applyState:function(next){
       var focused=document.activeElement;
@@ -2369,6 +2452,6 @@
 
 })();
 </script>
-<script type="module" src="cloud-bundle.js?v=488a4d9fec14"></script>
+<script type="module" src="cloud-bundle.js?v=ce40a1dc72a5"></script>
 </body>
 </html>
