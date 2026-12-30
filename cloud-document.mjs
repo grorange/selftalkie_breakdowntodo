@@ -1,5 +1,7 @@
 // Firestore refuses documents over 1 MiB, and every document also carries its previous revisions.
 import {normalizeLogs} from './record-ids.mjs';
+// The whole list or one month of it (timelog-boxes.mjs).
+const isLog=key=>key==='timelog'||/^timelog_\d{4}_\d{2}$/.test(key);
 export const DOCUMENT_LIMIT=1040000;
 const utf8=new TextEncoder(),text=value=>utf8.encode(value).length+1;
 // Firestore's own storage formula.
@@ -13,7 +15,7 @@ export function documentSize(value){
 // Leave out what every version of the app fills in again: defaults, the position and
 // ids calculated from the record. Older versions read this form without changes.
 export function packValue(key,value){
-  if(key!=='timelog'||!Array.isArray(value?.items))return value;
+  if(!isLog(key)||!Array.isArray(value?.items))return value;
   const derived=normalizeLogs(value.items.map(({id,...entry})=>entry));
   return {...value,items:value.items.map(({index,...entry},i)=>{
     if(entry.id===derived[i].id)delete entry.id;
@@ -24,7 +26,7 @@ export function packValue(key,value){
   })};
 }
 export function unpackValue(key,value){
-  if(key!=='timelog'||!Array.isArray(value?.items))return value;
+  if(!isLog(key)||!Array.isArray(value?.items))return value;
   return {...value,items:normalizeLogs(value.items).map((entry,index)=>({...entry,index,note:entry.note||'',realized:!!entry.realized,eventIds:entry.eventIds||[]}))};
 }
 // raw is the stored document. The server compares the history with it exactly.

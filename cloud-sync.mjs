@@ -7,6 +7,7 @@ import {SyncSession,mergeTransaction} from './sync-session.mjs';
 import {switchForTask,finishForTask} from './task-activity.mjs';
 import {browserDeviceId} from './timer-sessions.mjs';
 import {nextDocument,unpackValue} from './cloud-document.mjs';
+import {INDEX,emptyDocs,receiveDoc,boxed,wholeLog,planBoxes} from './timelog-boxes.mjs';
 
 const config={apiKey:'AIzaSyDlJDIpV-qrerpEfvtRKl8StS6cIIYi8SU',authDomain:'selftalkie-fd7e7.firebaseapp.com',projectId:'selftalkie-fd7e7',appId:'1:937750513581:web:f55f347272e44f694bc324'};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
@@ -144,6 +145,26 @@ function watchActivities(user){
   },()=>{});
 }
 let activityQueue=Promise.resolve();
+// Reads shared records for one transaction. The time record comes back whole, from its monthly boxes if it has them.
+async function sharedRecords(tx,uid,keys){
+  const ref=key=>doc(db,'users',uid,'selftalkie',key),raws={};
+  const read=async key=>key in raws?raws[key]:raws[key]=(await tx.get(ref(key))).data();
+  await Promise.all([...keys,INDEX].map(read));
+  const docs=emptyDocs();
+  for(const key of ['timelog',INDEX])if(raws[key])receiveDoc(docs,key,raws[key]);
+  await Promise.all(Object.keys(docs.index?.value?.boxes||{}).map(async key=>{const raw=await read(key);if(raw)receiveDoc(docs,key,raw);}));
+  const records=Object.fromEntries(keys.map(key=>[key,key==='timelog'?wholeLog(docs):unpackValue(key,raws[key]?.value)??null]));
+  return {records,async write(changed){
+    const writes=[];
+    for(const [key,value] of Object.entries(changed)){
+      if(key!=='timelog'||!boxed(docs)){writes.push([key,nextDocument(key,raws[key],value,serverTimestamp())]);continue;}
+      // Everything was read in this transaction, so nothing else can have changed meanwhile.
+      const plan=await planBoxes(read,{prior:records.timelog,desired:value,merge:(_,next)=>({value:next,conflicts:[]}),stamp:serverTimestamp});
+      writes.push(...plan.writes);
+    }
+    for(const [key,document] of writes)tx.set(ref(key),document);
+  }};
+}
 const followTask=(rule,failure)=>activityId=>{
   const uid=auth.currentUser?.uid,at=Date.now();
   if(!uid)return;
@@ -151,15 +172,9 @@ const followTask=(rule,failure)=>activityId=>{
   if(!navigator.onLine){failed();return;}
   activityQueue=activityQueue.then(()=>runTransaction(db,async tx=>{
     if(auth.currentUser?.uid!==uid)return;
-    const keys=['activities','timelog','timer'];
-    const refs=keys.map(key=>doc(db,'users',uid,'selftalkie',key)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
-    const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?unpackValue(keys[i],snap.data().value):null]));
-    const changed=rule(records,{activityId,deviceId:browserDeviceId(),at});
+    const shared=await sharedRecords(tx,uid,['activities','timelog','timer']);
     // One transaction, so ending the old activity and starting the new one cannot be split.
-    refs.forEach((ref,i)=>{
-      const key=keys[i];if(!(key in changed))return;
-      tx.set(ref,nextDocument(key,snaps[i].data(),changed[key],serverTimestamp()));
-    });
+    await shared.write(rule(shared.records,{activityId,deviceId:browserDeviceId(),at}));
   })).catch(failed);
 };
 if(standalone){
@@ -274,10 +289,9 @@ window.jjogaeraCloudSend=async(path,payload)=>{
  if(path!=='/events')throw Error('지원하지 않는 요청입니다.');
  const uid=user.uid,keys=['jjogaera_events','timelog','activities','timer'];
  return runTransaction(db,async tx=>{
-  const refs=keys.map(key=>doc(db,'users',uid,'selftalkie',key)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
-  const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?unpackValue(keys[i],snap.data().value):null]));
+  const {records,write}=await sharedRecords(tx,uid,keys);
   const result=receiveTaskNotes(records,payload);
-  refs.forEach((ref,i)=>{const key=keys[i];if(equal(records[key],result.records[key]))return;tx.set(ref,nextDocument(key,snaps[i].data(),result.records[key],serverTimestamp()));});
+  await write(Object.fromEntries(keys.filter(key=>!equal(records[key],result.records[key])).map(key=>[key,result.records[key]])));
   return {ok:true,acceptedIds:result.acceptedIds};
  });
 };
