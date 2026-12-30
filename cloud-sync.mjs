@@ -6,6 +6,7 @@ import {flatten,materialize,equal} from './sync-core.mjs';
 import {SyncSession,mergeTransaction} from './sync-session.mjs';
 import {switchForTask,finishForTask} from './task-activity.mjs';
 import {browserDeviceId} from './timer-sessions.mjs';
+import {nextDocument,unpackValue} from './cloud-document.mjs';
 
 const config={apiKey:'AIzaSyDlJDIpV-qrerpEfvtRKl8StS6cIIYi8SU',authDomain:'selftalkie-fd7e7.firebaseapp.com',projectId:'selftalkie-fd7e7',appId:'1:937750513581:web:f55f347272e44f694bc324'};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
@@ -152,13 +153,12 @@ const followTask=(rule,failure)=>activityId=>{
     if(auth.currentUser?.uid!==uid)return;
     const keys=['activities','timelog','timer'];
     const refs=keys.map(key=>doc(db,'users',uid,'selftalkie',key)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
-    const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?snap.data().value:null]));
+    const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?unpackValue(keys[i],snap.data().value):null]));
     const changed=rule(records,{activityId,deviceId:browserDeviceId(),at});
     // One transaction, so ending the old activity and starting the new one cannot be split.
     refs.forEach((ref,i)=>{
       const key=keys[i];if(!(key in changed))return;
-      const old=snaps[i].data();
-      tx.set(ref,{schema:1,value:changed[key],revision:(old?.revision||0)+1,previous:old?[{revision:old.revision,value:old.value},...(old.previous||[])].slice(0,3):[],updatedAt:serverTimestamp()});
+      tx.set(ref,nextDocument(key,snaps[i].data(),changed[key],serverTimestamp()));
     });
   })).catch(failed);
 };
@@ -275,9 +275,9 @@ window.jjogaeraCloudSend=async(path,payload)=>{
  const uid=user.uid,keys=['jjogaera_events','timelog','activities','timer'];
  return runTransaction(db,async tx=>{
   const refs=keys.map(key=>doc(db,'users',uid,'selftalkie',key)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
-  const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?snap.data().value:null]));
+  const records=Object.fromEntries(snaps.map((snap,i)=>[keys[i],snap.exists()?unpackValue(keys[i],snap.data().value):null]));
   const result=receiveTaskNotes(records,payload);
-  refs.forEach((ref,i)=>{const key=keys[i];if(equal(records[key],result.records[key]))return;const old=snaps[i].data();tx.set(ref,{schema:1,value:result.records[key],revision:(old?.revision||0)+1,previous:old?[{revision:old.revision,value:old.value},...(old.previous||[])].slice(0,3):[],updatedAt:serverTimestamp()});});
+  refs.forEach((ref,i)=>{const key=keys[i];if(equal(records[key],result.records[key]))return;tx.set(ref,nextDocument(key,snaps[i].data(),result.records[key],serverTimestamp()));});
   return {ok:true,acceptedIds:result.acceptedIds};
  });
 };
