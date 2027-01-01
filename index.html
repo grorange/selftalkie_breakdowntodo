@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Breakdown To Do</title>
+<!-- Inside SelfTalkie the app's own E-ink setting applies; this one is for the page opened by itself. -->
+<script>if(window.parent===window)try{if(localStorage.getItem("selftalkieEink")==="true")document.documentElement.classList.add("eink");}catch(e){}</script>
 <style>
   @font-face{font-family:"Breakdown Task";src:url("Pretendard-Medium.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap;}
   :root{
@@ -288,7 +290,7 @@
   .drag-handle{font-size:18px;padding:4px 7px;}
   .row-delete{opacity:.65;}
   .drop-inside{background:var(--accent-soft);border:2px solid var(--accent);}
-  .drop-before:before,.drop-after:after{content:"";position:absolute;left:0;right:0;height:4px;background:var(--accent);border-radius:4px;z-index:2;}
+  .drop-before:before,.drop-after:after{content:"";position:absolute;left:var(--drop-shift,0);right:0;height:4px;background:var(--accent);border-radius:4px;z-index:2;}
   .drop-before:before{top:-7px;}.drop-after:after{bottom:-7px;}
   .task-row[data-drop-label] .task-text{padding-right:12px;}
   .task-row[data-drop-label]:not(.drop-after):after,.drop-after:before{content:attr(data-drop-label);position:absolute;right:8px;top:-13px;background:var(--accent);color:#fff;padding:2px 7px;border-radius:5px;font-size:10px;z-index:3;pointer-events:none;}
@@ -399,7 +401,7 @@
   .task-pane .history-tab{flex-basis:32px;}
   .add-row{margin:0 0 5px;}
   .add-row input[type=text]{padding:8px 9px;font-size:13px;border-radius:6px;}
-  .task-list{gap:calc(4px * var(--ui-space));padding:8px 0 8px;}
+  .task-list{gap:calc(4px * var(--ui-space));padding:8px 0 28px;}
   .task-row{min-width:0;gap:3px;padding:calc(5px * var(--ui-space)) 4px;border-radius:6px;}
   .task-row .task-text{font-size:13px;padding:3px 1px;}
   .task-row input[type=checkbox]{width:16px;height:16px;}
@@ -463,6 +465,8 @@
   #viewSettings .background-settings{padding:0;margin:0 0 12px;}
   #viewSettings .background-colors{margin-top:6px;gap:8px;}
   #viewSettings .background-colors button{width:24px;height:24px;}
+  #viewSettings .eink-setting:not([hidden]){display:flex;align-items:center;gap:7px;margin:10px 0;cursor:pointer;}
+  #viewSettings .eink-setting input{width:16px;height:16px;margin:0;accent-color:var(--theme-accent);}
   #viewSettings .panel-mode{display:block;margin:10px 0 12px;}
   #viewSettings .panel-mode select{display:block;width:100%;font-size:12px;padding:6px 8px;border:1px solid #ddd;border-radius:6px;margin-top:4px;}
   #viewSettings .btn{font-size:11px;font-weight:400;padding:6px 9px;border:0;border-radius:6px;background:#eee;color:#555;}
@@ -566,6 +570,7 @@
   .routine-reset-row .routine-reset-btn{display:inline-flex;align-items:center;gap:6px;color:var(--theme-accent,var(--accent));background:var(--theme-input,var(--accent-soft));border:1px solid var(--theme-border,var(--line));}
   .routine-reset-row .routine-reset-btn:hover{background:var(--theme-surface,var(--accent-soft));}
 </style>
+<link rel="stylesheet" href="eink.css?v=3edd54462933">
 </head>
 <body>
 <div class="wrap">
@@ -604,6 +609,7 @@
     <div class="background-settings"><label for="viewBackground">배경 색상</label><div class="background-colors">
       <button type="button" data-background="#e6daef" aria-label="연보라" style="background:#e6daef"></button><button type="button" data-background="#b2c7da" aria-label="파스텔 블루" style="background:#b2c7da"></button><button type="button" data-background="#fef9c3" aria-label="연노랑" style="background:#fef9c3"></button><button type="button" data-background="#d9f2e6" aria-label="민트" style="background:#d9f2e6"></button><button type="button" data-background="#f2d9df" aria-label="연분홍" style="background:#f2d9df"></button><button type="button" data-background="#dbeafe" aria-label="하늘색" style="background:#dbeafe"></button><input id="viewBackground" type="color" value="#e6daef" aria-label="직접 배경 색상 선택">
     </div></div>
+    <label class="eink-setting" id="einkSetting" hidden><input type="checkbox" id="einkCheck"> E-ink 모드 (흑백·외곽선)</label>
     <label class="panel-mode">작업 패널 <select id="panelMode"><option value="single">한 화면</option><option value="dual">두 화면 나란히</option></select></label>
     <div class="view-presets" aria-label="화면 프리셋">
       <button class="btn btn-neutral" data-view-preset="compact">촘촘하게</button>
@@ -762,18 +768,19 @@
       list.addEventListener("dragover",function(e){
         if(!taskDrag || !activeProject() || e.target.closest(".task-row"))return;
         clearDropHints();
-        var target=gapDropTarget(list,e.clientY);
-        if(target && !canDropOn(target.row.dataset.taskId))return;
+        var target=gapDropTarget(list,e.clientX,e.clientY);
+        if(target && target.id && !canDropOn(target.id))return;
         e.preventDefault();e.dataTransfer.dropEffect="move";
-        if(target)showDropHint(target.row,target.mode);else list.classList.add("drop-empty");
+        if(target)showDropHint(target);else list.classList.add("drop-empty");
       });
       list.addEventListener("dragleave",function(e){if(!list.contains(e.relatedTarget))clearDropHints();});
       list.addEventListener("drop",function(e){
         if(e.target.closest(".task-row"))return;
-        var target=gapDropTarget(list,e.clientY);
-        if(target && !canDropOn(target.row.dataset.taskId))return;
+        if(!taskDrag || !activeProject())return;
+        var target=gapDropTarget(list,e.clientX,e.clientY);
+        if(target && target.id && !canDropOn(target.id))return;
         e.preventDefault();var source=taskDrag;taskDrag=null;clearDropHints();
-        if(source)moveTask(source,target?target.row.dataset.taskId:null,target?target.mode:"root");
+        if(source)moveTask(source,target?target.id:null,target?target.mode:"root");
       });
       list.addEventListener("dragend",clearDropHints);
 
@@ -826,6 +833,15 @@
     document.querySelectorAll("[data-view-preset]").forEach(function(btn){
       var preset = viewPresets[btn.dataset.viewPreset];
       btn.setAttribute("aria-pressed",String(preset.width===viewSettings.width && preset.density===viewSettings.density));
+    });
+  }
+  if(window.parent===window){
+    var einkCheck=document.getElementById("einkCheck");
+    document.getElementById("einkSetting").hidden=false;
+    einkCheck.checked=document.documentElement.classList.contains("eink");
+    einkCheck.addEventListener("change",function(){
+      document.documentElement.classList.toggle("eink",einkCheck.checked);
+      try{localStorage.setItem("selftalkieEink",String(einkCheck.checked));}catch(e){}
     });
   }
   function saveViewSettings(){
@@ -1182,6 +1198,15 @@
     }
     return null;
   }
+  // The task and everything above it, top level first.
+  function taskChain(nodes, id){
+    for(var n of nodes){
+      if(n.id===id)return [n];
+      var rest=taskChain(n.children,id);
+      if(rest)return [n].concat(rest);
+    }
+    return null;
+  }
   // A chat card can start an item below the queue head. Keep Play and the widget
   // on that item across pause/reload, without reordering the user's task tree.
   var playQueues=new WeakMap();
@@ -1499,14 +1524,33 @@
     document.querySelectorAll(".drop-empty").forEach(function(list){list.classList.remove("drop-empty");});
     document.querySelectorAll(".drop-before,.drop-after,.drop-inside").forEach(function(row){
       row.classList.remove("drop-before","drop-after","drop-inside");
-      row.removeAttribute("data-drop-label");
+      row.removeAttribute("data-drop-label");row.style.removeProperty("--drop-shift");
     });
   }
-  function gapDropTarget(list,y){
+  function gapDropTarget(list,x,y){
     var rows=Array.from(list.querySelectorAll(".task-row"));
     if(!rows.length)return null;
     var next=rows.find(function(row){return y<row.getBoundingClientRect().top;});
-    return {row:next||rows[rows.length-1],mode:next?"before":"after"};
+    // Below everything, or beside the last row: the end of the top level.
+    if(!next)return {id:null,mode:"root",row:rows[rows.length-1],depth:0};
+    var column=Math.max(0,Math.floor((x-list.getBoundingClientRect().left)/20)),chain=taskChain(activeProject().tasks,next.dataset.taskId);
+    // Left of an open set's steps: after the whole set, not between its steps.
+    if(chain && column<chain.length-1)return dropAfter(chain[column],column,rows);
+    return {id:next.dataset.taskId,mode:"before",row:next,depth:rowDepth(next)};
+  }
+  function rowDepth(row){return Math.round((parseFloat(row.style.marginLeft)||0)/20);}
+  function dropAfter(anchor,depth,rows){
+    var last=rows.filter(function(row){return row.dataset.taskId===anchor.id||locate(anchor.children,row.dataset.taskId);}).pop();
+    return {id:anchor.id,mode:"after",row:last,depth:depth};
+  }
+  // At the end of an open set, what is dragged keeps its own level. The middle of a row still makes it a step.
+  function rowDropTarget(row,y){
+    var id=row.dataset.taskId,mode=dropMode(row,y),chain=taskChain(activeProject().tasks,id);
+    if(mode!=="after"||!chain)return {id:id,mode:mode,row:row,depth:rowDepth(row)};
+    var from=state.projects.find(function(x){return x.id===taskDrag.projectId;}),sourceChain=from&&taskChain(from.tasks,taskDrag.id);
+    var depth=chain.length-1,own=sourceChain?sourceChain.length-1:0;
+    while(depth>own && chain[depth-1].children.filter(function(n){return n.status==="pending";}).pop()===chain[depth])depth--;
+    return dropAfter(chain[depth],depth,Array.from(row.closest(".task-list").querySelectorAll(".task-row")));
   }
   function canDropOn(id){
     if(!taskDrag)return false;
@@ -1514,9 +1558,12 @@
     var p=activeProject(),source=p && locate(p.tasks,taskDrag.id);
     return !!source && taskDrag.id!==id && !locate(source.arr[source.idx].children,id);
   }
-  function showDropHint(row,mode){
-    row.classList.add("drop-"+mode);
-    row.dataset.dropLabel=mode==="inside"?"하위 할 일로 넣기":mode==="before"?"이 항목 앞에 넣기":"이 항목 뒤에 넣기";
+  function showDropHint(target){
+    var row=target.row,mode=target.mode;
+    row.classList.add("drop-"+(mode==="root"?"after":mode));
+    // The line starts at the level the task will land on.
+    row.style.setProperty("--drop-shift",(target.depth-rowDepth(row))*20+"px");
+    row.dataset.dropLabel=mode==="inside"?"하위 할 일로 넣기":mode==="before"?"이 항목 앞에 넣기":mode==="root"?"맨 아래에 넣기":row.dataset.taskId===target.id?"이 항목 뒤에 넣기":"묶음 뒤에 넣기";
   }
   function dropMode(row, y){
     var r = row.getBoundingClientRect();
@@ -1566,16 +1613,17 @@
       if(!list)return null;
       var pane=paneContexts.find(function(p){return p.root.contains(list);});
       if(!pane)return null;focusPane(pane);
-      var target=element.closest(".task-row"),gap=target?null:gapDropTarget(list,y);
-      target=target||(gap&&gap.row);
-      if(target&&!canDropOn(target.dataset.taskId))return null;
-      return {list:list,id:target?target.dataset.taskId:null,mode:target?(gap?gap.mode:dropMode(target,y)):"root",row:target,pane:pane};
+      var row=element.closest(".task-row");
+      if(row&&!canDropOn(row.dataset.taskId))return null;
+      var target=row?rowDropTarget(row,y):gapDropTarget(list,x,y)||{id:null,mode:"root",row:null};
+      if(target.id&&!canDropOn(target.id))return null;
+      return {list:list,pane:pane,...target};
     }
     function update(){
       if(!gesture||!gesture.active)return;
       clearDropHints();gesture.target=targetAt(gesture.x,gesture.y);
       if(gesture.target){
-        if(gesture.target.row)showDropHint(gesture.target.row,gesture.target.mode);
+        if(gesture.target.row)showDropHint(gesture.target);
         else gesture.target.list.classList.add("drop-empty");
       }
     }
@@ -1645,18 +1693,17 @@
         if(!source || locate(source.arr[source.idx].children, task.id)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
-        var mode = dropMode(row, e.clientY);
-        showDropHint(row,mode);
+        showDropHint(rowDropTarget(row, e.clientY));
       });
       row.addEventListener("dragleave", function(e){
         if(!row.contains(e.relatedTarget)) clearDropHints();
       });
       row.addEventListener("drop", function(e){
         e.preventDefault();e.stopPropagation();
-        var source = taskDrag;
+        var source = taskDrag, target = source && rowDropTarget(row, e.clientY);
         taskDrag = null;
         clearDropHints();
-        if(source) moveTask(source, task.id, dropMode(row, e.clientY));
+        if(target) moveTask(source, target.id, target.mode);
       });
 
       var cb = el("input");
@@ -1841,13 +1888,22 @@
   }
   function postpone(node){
     var p = activeProject(); if(!p) return;
-    var loc = locate(p.tasks, node.id);
-    if(!loc) return;
-    loc.arr.splice(loc.idx,1);
-    loc.arr.push(node);
+    var chain = taskChain(p.tasks, node.id);
+    if(!chain) return;
+    // Split steps are one set: the whole top-level task steps back with its own order kept.
+    // Only when nothing else is waiting beside it does the next level down take turns.
+    var arr=p.tasks, moved=node;
+    for(var level of chain){
+      moved=level;
+      if(arr.some(function(n){return n!==level && n.status==="pending";}))break;
+      if(level!==node)arr=level.children;
+    }
+    arr.splice(arr.indexOf(moved),1);
+    arr.push(moved);
     node.postponeCount = (node.postponeCount||0) + 1;
-    pauseMission(node,Date.now());
-    if(node.mission)delete node.mission.focusAt;
+    // A started step anywhere in the set would pull Play straight back to it.
+    var at=Date.now();
+    walkMissions([moved],function(n){pauseMission(n,at);if(n.mission)delete n.mission.focusAt;});
     save(); renderAll();
     if(node.postponeCount % 3 === 0){
       var m = randomFrom(NUDGE_MSGS);

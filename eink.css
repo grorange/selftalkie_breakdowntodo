@@ -1,0 +1,59 @@
+/* E-ink look (see eink.js). `html.eink` is the whole-app mode; `.room-eink` is the same look for one room.
+   Nothing here applies without one of those classes, except the two room-theme swatches and `.room-gray`.
+   1. all paint is removed, 2. layers that cover other content become white, 3. boxes get outlines,
+   4. state that was shown by colour is shown by line weight or black fill. */
+html.eink{filter:grayscale(1)!important;background:#fff!important;color-scheme:light!important;}
+html.eink,html.eink .st-dungeon,html.eink .rpg-page{
+ --theme-surface:#fff!important;--theme-workspace:#fff!important;--theme-heading:#fff!important;--theme-heading-ink:#000!important;--theme-input:#fff!important;--theme-accent:#000!important;--theme-border:#000!important;--workspace-bg:#fff!important;}
+html.eink body,.room-eink{background:#fff!important;color:#000!important;}
+:is(html.eink body,.room-eink) *:not(:is(img:not(.month-mood-stat-icon,.mood-level-btn),svg,svg *,canvas,video,option,.swatch,.palette-cell,.dot,[data-background],button[aria-label^="배경 #"],html:not(.eink) .settings-panel,html:not(.eink) .settings-panel *)),
+:is(html.eink body,.room-eink) *:not(:is(svg *,option,html:not(.eink) .settings-panel *))::before,
+:is(html.eink body,.room-eink) *:not(:is(svg *,option,html:not(.eink) .settings-panel *))::after{
+ background-color:transparent!important;background-image:none!important;color:#000!important;border-color:#000!important;
+ box-shadow:none!important;text-shadow:none!important;}
+:is(html.eink body,.room-eink) :is(input,textarea)::placeholder{color:#555!important;}
+:is(html.eink body,.room-eink) :is(input,progress){accent-color:#000!important;}
+html.eink dialog,html:not(.eink) .room-eink :is(img,.title,.bubble,.chat-task-card,.cal-block,.month-cell,.needs-name,.needs-slider,.dot){filter:grayscale(1);}
+html.eink ::backdrop{background:rgba(0,0,0,.35)!important;}
+
+/* 2. white layers */
+:is(html.eink body,.room-eink) :is(.modal,dialog,.context-menu,.settings-panel,.startup-screen,.space-picker,.deletion-undo,.rpg-feedback,.rpg-sheet,.widget-bubble,
+ .cal-day-head,.cal-block,.cal-overlap-more,.mood-variants,.chat-task-dialog-buttons,.chat-header,.chat-input-bar,.tab-bar,
+ #mobileCloudBar,.st-drawer,.st-panel-heading,.topbar,#viewSettings,.mission-goal,.category-dialog,.routine-editor,.toast,.avatar-box,select){background-color:#fff!important;}
+html.eink body :is(.modal-overlay,.overlay){background-color:rgba(0,0,0,.35)!important;}
+
+/* 3. outlines. `#e` matches nothing; it only lifts these lists above rule 1. */
+:is(html.eink body,.room-eink) :is(#e,.modal,dialog,.context-menu,.space-picker,.deletion-undo,.rpg-feedback,.mood-variants,.bubble,.companion-choices,
+ .chat-task-card,.timer-session,.stats-chart,.stats-heat-cell,.month-cell,.month-mood-stat-track,.home-pinned-label,.rpg-card,.toast,.avatar-box,
+ .btn,.chat-send-btn,.startup-action,.icon-btn,.speaker-btn,.mini-timer-play,.st-drawer,.st-message,.st-track,.rpg-vital progress):not(html:not(.eink) .settings-panel *){border:1px solid #000!important;}
+
+/* the hourly dotted lines are too busy in pure black; the end-of-day line stays */
+:is(html.eink body,.room-eink) .cal-line:not(.cal-day-end-line){visibility:hidden;}
+
+/* 4. state */
+:is(html.eink body,.room-eink) :is(#e,.stats-bar,.month-mood-stat-fill,.st-track i,.rpg-goal-mark,.st-speaker),
+html.eink body :is(#e,.needs-home-row,.legacy-home-row)::before,:is(html.eink body,.room-eink) :is(#e,.cal-now-line)::before{background-color:#000!important;}
+.eink .rpg-vital progress::-webkit-progress-bar{background:#fff!important;}
+.eink .rpg-vital progress::-webkit-progress-value{background:#000!important;}
+:is(html.eink body,.room-eink) :is(#e,.speaker-btn.active,.timer-tab-btn.active,.month-color-toggle button.active,.icon-btn.active-toggle,.mini-timer-item.selected,
+ .stats-bar-cell.selected,.day-tag-option.selected,.mood-level-btn.selected,.cal-day-wrap.today .cal-day-head,.tab-btn.active,.history-tab.active,.project-chip.active,.proj-row.active,
+ [aria-pressed="true"],.st-selected):not(html:not(.eink) .settings-panel *){outline:2px solid #000!important;outline-offset:-2px!important;font-weight:700!important;}
+html.eink body .tab-bar .tab-btn.active{outline-offset:-5px!important;border-radius:12px;}
+html.eink body .tab-bar .tab-btn[data-view="todo"] svg path{fill:#000!important;}
+html.eink body .segment-track .tab-btn.active{outline:0!important;}
+html.eink body :is(#e,.segment-track)::before{outline:2px solid #000!important;outline-offset:-2px;}
+/* where a dragged task will land: black line, black label */
+html.eink body :is(#e,.drop-before)::before,html.eink body :is(#e,.drop-after)::after{background-color:#000!important;}
+html.eink body :is(#e,.drop-after)::before,html.eink body :is(#e,.task-row[data-drop-label]:not(.drop-after))::after{background-color:#000!important;color:#fff!important;}
+html.eink body :is(#e,.drop-inside){outline:2px solid #000!important;outline-offset:-2px!important;}
+/* colour marks and pickers (left out of rule 1) keep their own shade of grey */
+html.eink body :is(#e,.swatch,.palette-cell).selected{border-color:#000!important;outline:2px solid #000!important;outline-offset:1px!important;}
+
+/* Room themes */
+.theme-room-eink{border:2px solid #000!important;}
+.theme-room-gray{border:2px solid #bbb!important;}
+.swatch:is(.theme-room-eink,.theme-room-gray).selected{outline:2px solid #333;outline-offset:1px;}
+.room-gray .msg-row.me .bubble{background:#e6e6e6;color:#222;}
+.room-gray .speaker-btn.active,.room-gray .timer-tab-btn.active,.room-gray .month-color-toggle button.active{background:#e0e0e0;border-color:#bbb;color:#222;}
+.room-gray .chat-send-btn{background:#bdbdbd;border-color:#b0b0b0;}
+.room-gray .cal-day-wrap.today .cal-day-head,.room-gray .cal-day-wrap.today .cal-day{background:rgba(0,0,0,.05);}
